@@ -6,10 +6,10 @@
 
 | 检查 | 命令 | 结果 |
 | --- | --- | --- |
-| 全量测试 | `npm test` | 28 / 28 通过（backend 21、clone 3、client/manifest 2、awesome-design-md 2） |
+| 全量测试 | `npm test` | 29 / 29 通过（backend 21、clone 3、client/manifest 3、awesome-design-md 2） |
 | Host 后端单独测试 | `node --test test/backend.test.js` | 21 / 21 通过 |
 | 克隆功能测试 | `node --test test/clone.test.js` | 3 / 3 通过（真实资源保留、未知 frontmatter、冲突、HTTP owner/Content-Type） |
-| 客户端注册/清单 | `node --test test/client-registration.test.js` | 2 / 2 通过 |
+| 客户端注册/清单 | `node --test test/client-registration.test.js` | 3 / 3 通过 |
 | awesome-design-md 转换/导入 | `node --test test/awesome-design-md.test.js` | 2 / 2 通过（SKILL.md 精简上限、19 张首选卡的 hex/字体逐一对回原文、134 份引用/许可标记、SkillConsoleService ZIP 导入与导出回环） |
 | 客户端语法 | `node --check client.js` | 通过 |
 | Host 文件语法 | `node --check index.js src/*.js` | 通过 |
@@ -17,6 +17,8 @@
 | Live 注册检查 | `cordis_inspect` + `plugin_manager list_plugins` | `include:skills-console` enabled + fiberPhase active；`main` 的 `skills-console` active；`sidebar.panellist` 的 `skills-console` active；`sidebar.footer.action` 仅剩 `cordis-panel`，已无 `skills-console` |
 | 真实库导入 awesome-design-md | 用 `SkillConsoleService.importSkill(..., 'overwrite')` + `createZip` 覆盖导入 `$DSH_HOME/skills` | `status: overwritten`, `id: lib:dir:awesome-design-md`, `filesCount: 140`, ZIP 1,222,901 字节；库扫描 `counts.total: 1 / library: 1 / invalid: 0`；库内 140 文件与 workspace 源目录 SHA-256 全一致，`quick-reference.md` 已更新，`selection-guide.md` 已移除 |
 | DSH 实时技能目录 | 导入后新回合系统技能目录 | `awesome-design-md` 出现在可用技能列表，描述正确（DSH 文件系统 watcher 已发现该技能） |
+| 运行时技能合并（dsh-session-control） | `npm test` + `npm run check` | **110 / 110 通过**；`syntax ok — 26 files`；`client.js` 已重建；重载 `include:session-control` 后技能目录只剩合并后的 `grilling`（description 含触发语），`grill-me` 消失；发布 `session-control-v0.2.5` |
+| 只读技能列表元数据 | `client.js` 改为仅在存在真实路径时显示路径，否则显示来源标签（运行时/内置） | 代码已修改；本会话未能做列表截图复核（DSH 窗口被其他会话占用）；现有测试不覆盖此渲染分支 |
 | 打包清单 | `npm pack --dry-run --json --ignore-scripts` | 包含 README、client.js、index.js、src、locale、icon、docs、cordis.patch.yml；无第三方依赖 |
 | 侧边栏实际外观（只读截图） | CUA `getScreenshot`（未做任何输入/点击） | 深色主题下，侧边栏顶部导航可见“技能库”；左下角账号上方不再有第二个“技能库”入口（截图含其他会话标题，未存入仓库） |
 

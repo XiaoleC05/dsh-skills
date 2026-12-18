@@ -2328,7 +2328,8 @@ window.__ModuleLoader__.load({
               const sourceText = sourceLabel(t, item);
               const invalid = item.valid === false;
               const iconName = invalid ? 'alert' : item.editable ? 'file' : 'lock';
-              const metaText = item.workspace && item.workspace.path ? item.workspace.path : (item.path || sourceText);
+              // Registry skills have no local directory; their workspace is only the lookup context.
+              const metaText = item.path || sourceText;
               const badges = [
                 h(Badge, { key: 'source', tone: item.editable ? 'accent' : 'neutral', title: sourceText }, sourceText),
                 invalid ? h(Badge, { key: 'invalid', tone: 'danger' }, t('badge.invalid')) : null,

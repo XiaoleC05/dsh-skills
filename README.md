@@ -126,7 +126,10 @@ user-invocable: true
 - `references/designs/<slug>.md`：134 份上游 DESIGN.md（仅统一 LF 换行，内容不变）
 - `LICENSE`、`THIRD_PARTY_NOTICES.md`、`references/SOURCES.md`：MIT 主许可、50 份 `DESIGN.md Pro` 的逐文件许可标记与来源记录
 
-评价与整理记录：[docs/SKILL-REVIEW.md](docs/SKILL-REVIEW.md)（整理前后指标、问题与取舍）。
+技能评价与整理记录：
+
+- [docs/SKILLS-REVIEW.md](docs/SKILLS-REVIEW.md)：控制台显示的 10 个技能的分层评价、运行时 `grill-me`→`grilling` 合并说明、`computer-use` 保留理由与控制台元数据修正。
+- [docs/SKILL-REVIEW.md](docs/SKILL-REVIEW.md)：`awesome-design-md` 整理前后的指标、问题与取舍。
 
 该技能目录是仓库资产，不是插件运行时代码，也不在 `package.json` 的 `files` 列表中。重新生成：
 
@@ -153,7 +156,7 @@ git push
 无需构建步骤，所有代码是原生 ESM / 浏览器脚本。
 
 ```powershell
-# 全部测试（21 项 Host + 3 项克隆/HTTP + 2 项客户端注册/清单 + 2 项 awesome-design-md 转换/导入）
+# 全部测试（21 项 Host + 3 项克隆/HTTP + 3 项客户端注册/清单 + 2 项 awesome-design-md 转换/导入）
 npm test
 
 # 也可以分开运行
