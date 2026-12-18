@@ -274,7 +274,7 @@ async function main() {
   sources.push(`- \`references/designs/<slug>.md\`: all ${counts.total} upstream \`design-md/<slug>/DESIGN.md\` files. Only change: CRLF line endings normalized to LF. No wording, tokens, or headers were edited.`);
   sources.push(`- \`references/index.md\`: generated catalog of all ${counts.total} entries.`);
   sources.push('- `LICENSE`: copied verbatim from upstream.');
-  sources.push('- `SKILL.md`, `references/selection-guide.md`, `THIRD_PARTY_NOTICES.md`: conversion material authored for this skill.');
+  sources.push('- `SKILL.md`, `references/quick-reference.md`, `THIRD_PARTY_NOTICES.md`: conversion material authored for this skill.');
   sources.push('');
   sources.push('## Snapshot facts', '');
   sources.push(`- Design directories and DESIGN.md files: ${counts.total} (upstream README lists ${counts.readmeEntries}; \`slack\` is present upstream but unlisted).`);
@@ -291,7 +291,7 @@ async function main() {
   sources.push('node scripts/build-awesome-design-md-skill.mjs --source <path-to-awesome-design-md>');
   sources.push('```');
   sources.push('');
-  sources.push('The script rewrites `references/designs/`, `references/index.md`, `references/SOURCES.md`, `THIRD_PARTY_NOTICES.md`, and `LICENSE`; it leaves `SKILL.md` and `references/selection-guide.md` untouched.');
+  sources.push('The script rewrites `references/designs/`, `references/index.md`, `references/SOURCES.md`, `THIRD_PARTY_NOTICES.md`, and `LICENSE`; it leaves `SKILL.md` and `references/quick-reference.md` untouched.');
   sources.push('');
   await writeOut('references/SOURCES.md', sources.join('\n'));
 

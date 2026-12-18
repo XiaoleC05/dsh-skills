@@ -10,12 +10,12 @@
 | Host 后端单独测试 | `node --test test/backend.test.js` | 21 / 21 通过 |
 | 克隆功能测试 | `node --test test/clone.test.js` | 3 / 3 通过（真实资源保留、未知 frontmatter、冲突、HTTP owner/Content-Type） |
 | 客户端注册/清单 | `node --test test/client-registration.test.js` | 2 / 2 通过 |
-| awesome-design-md 转换/导入 | `node --test test/awesome-design-md.test.js` | 2 / 2 通过（SKILL.md 校验、134 份引用/许可标记、SkillConsoleService ZIP 导入与导出回环） |
+| awesome-design-md 转换/导入 | `node --test test/awesome-design-md.test.js` | 2 / 2 通过（SKILL.md 精简上限、19 张首选卡的 hex/字体逐一对回原文、134 份引用/许可标记、SkillConsoleService ZIP 导入与导出回环） |
 | 客户端语法 | `node --check client.js` | 通过 |
 | Host 文件语法 | `node --check index.js src/*.js` | 通过 |
 | 安装 | `plugin_manager install_bundle`（目标 `D:\05_Code\dsh-skills`） | `application: applied`，`warnings: []`，`stage: enable`，依赖为 `link:D:/05_Code/dsh-skills` |
 | Live 注册检查 | `cordis_inspect` + `plugin_manager list_plugins` | `include:skills-console` enabled + fiberPhase active；`main` 的 `skills-console` active；`sidebar.panellist` 的 `skills-console` active；`sidebar.footer.action` 仅剩 `cordis-panel`，已无 `skills-console` |
-| 真实库导入 awesome-design-md | 用 `SkillConsoleService.importSkill` + `createZip` 导入 `$DSH_HOME/skills` | `status: imported`, `id: lib:dir:awesome-design-md`, `filesCount: 140`, ZIP 1,222,229 字节；库扫描 `counts.total: 1 / library: 1 / invalid: 0`，详情 valid、140 文件，stripe 引用与源一致 |
+| 真实库导入 awesome-design-md | 用 `SkillConsoleService.importSkill(..., 'overwrite')` + `createZip` 覆盖导入 `$DSH_HOME/skills` | `status: overwritten`, `id: lib:dir:awesome-design-md`, `filesCount: 140`, ZIP 1,222,901 字节；库扫描 `counts.total: 1 / library: 1 / invalid: 0`；库内 140 文件与 workspace 源目录 SHA-256 全一致，`quick-reference.md` 已更新，`selection-guide.md` 已移除 |
 | DSH 实时技能目录 | 导入后新回合系统技能目录 | `awesome-design-md` 出现在可用技能列表，描述正确（DSH 文件系统 watcher 已发现该技能） |
 | 打包清单 | `npm pack --dry-run --json --ignore-scripts` | 包含 README、client.js、index.js、src、locale、icon、docs、cordis.patch.yml；无第三方依赖 |
 | 侧边栏实际外观（只读截图） | CUA `getScreenshot`（未做任何输入/点击） | 深色主题下，侧边栏顶部导航可见“技能库”；左下角账号上方不再有第二个“技能库”入口（截图含其他会话标题，未存入仓库） |
@@ -26,9 +26,10 @@
 
 - 上游：[VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md) @ `f263c872e7ca1d41581cfee762df0017ce9018cc`（2026-12-11）。
 - 上游盘点：134 个 `design-md` 目录均有 `DESIGN.md`（README 只列 133 个，缺 `slack`）；124 份为带 YAML frontmatter 的 Format A，10 份为无 frontmatter 的编号 Format B；50 份带 `DESIGN.md Pro` 的 `analyzedBy: getdesign.md` + `getdesign.md License` 标记；71 份没有 Responsive Behavior，Format A 中仅 `airbnb` 没有 Do's and Don'ts；另有 83 份指向 getdesign.md 的存根 README。主 LICENSE 为 MIT（Copyright (c) 2026 VoltAgent）。
-- 转换产物：`skills/awesome-design-md/` 共 140 个文件（`SKILL.md` + `LICENSE` + `THIRD_PARTY_NOTICES.md` + `references/index.md` + `references/selection-guide.md` + `references/SOURCES.md` + 134 份 `references/designs/<slug>.md`），总计约 4.1 MB；所有 DESIGN.md 仅做 CRLF→LF 归一化，逐文件许可标记、frontmatter 与正文未改。
+- 转换产物（当前）：`skills/awesome-design-md/` 共 140 个文件（`SKILL.md` + `LICENSE` + `THIRD_PARTY_NOTICES.md` + `references/index.md` + `references/quick-reference.md` + `references/SOURCES.md` + 134 份 `references/designs/<slug>.md`），总计约 4.1 MB；所有 DESIGN.md 仅做 CRLF→LF 归一化，逐文件许可标记、frontmatter 与正文未改。初版曾含 `selection-guide.md`，已在下方精简化整理中删除并由 `quick-reference.md` 取代。
 - 生成方式：`node scripts/build-awesome-design-md-skill.mjs --source <upstream checkout>`；脚本可重复执行，自动分类 `slack`，并在上游不一致时失败。
 - 导入方式：程序化构造单技能 ZIP（`awesome-design-md/…`，140 文件，压缩后 1,222,229 字节，低于 10 MiB / 200 文件限制），经本插件的 `SkillConsoleService.importSkill` 导入真实 `$DSH_HOME/skills`；随后 DSH 实时技能目录出现 `awesome-design-md`。
+- 2026-12-18 精简化整理：`SKILL.md` 从 96 行 / 约 1,420 词降到 45 行 / 767 词；删除不完整的 `selection-guide.md`，新增 `quick-reference.md`（12 条意图路由、19 张经测试校验的首选卡、brief 模板）；134 份原始分析不变。通过 `overwrite` 重新导入真实库（140 文件，源目录与技能库逐文件 SHA-256 一致，`selection-guide.md` 已移除）；DSH 技能目录描述实时更新，`skill` 工具重新加载得到新版精简正文。详见 `docs/SKILL-REVIEW.md`。
 
 ## 进行过的 UX / 代码审查
 

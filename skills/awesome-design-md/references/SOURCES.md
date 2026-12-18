@@ -12,7 +12,7 @@
 - `references/designs/<slug>.md`: all 134 upstream `design-md/<slug>/DESIGN.md` files. Only change: CRLF line endings normalized to LF. No wording, tokens, or headers were edited.
 - `references/index.md`: generated catalog of all 134 entries.
 - `LICENSE`: copied verbatim from upstream.
-- `SKILL.md`, `references/selection-guide.md`, `THIRD_PARTY_NOTICES.md`: conversion material authored for this skill.
+- `SKILL.md`, `references/quick-reference.md`, `THIRD_PARTY_NOTICES.md`: conversion material authored for this skill.
 
 ## Snapshot facts
 
@@ -31,4 +31,4 @@ From a checkout of `VoltAgent/awesome-design-md` at the desired commit, run from
 node scripts/build-awesome-design-md-skill.mjs --source <path-to-awesome-design-md>
 ```
 
-The script rewrites `references/designs/`, `references/index.md`, `references/SOURCES.md`, `THIRD_PARTY_NOTICES.md`, and `LICENSE`; it leaves `SKILL.md` and `references/selection-guide.md` untouched.
+The script rewrites `references/designs/`, `references/index.md`, `references/SOURCES.md`, `THIRD_PARTY_NOTICES.md`, and `LICENSE`; it leaves `SKILL.md` and `references/quick-reference.md` untouched.

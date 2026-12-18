@@ -116,10 +116,13 @@ user-invocable: true
 
 `skills/awesome-design-md/` 是从 [VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md)（快照 commit `f263c872e7ca1d41581cfee762df0017ce9018cc`）转换出的规范 DSH skill：
 
-- [SKILL.md](skills/awesome-design-md/SKILL.md)：入口与工作流（选型 → 阅读对应 DESIGN.md → 提取设计 brief → 实现 → 验证）
-- `references/index.md`：全部 134 个设计系统的可检索目录（含上游未列入 README 的 `slack`）
+- [SKILL.md](skills/awesome-design-md/SKILL.md)：精简入口与工作流（快速路由 → 阅读对应 DESIGN.md → 提取设计 brief → 实现 → 验证）
+- [references/quick-reference.md](skills/awesome-design-md/references/quick-reference.md)：常用 brief 的快速路径——19 张经过校验的核心 token 卡、意图路由与设计 brief 模板
+- `references/index.md`：全部 134 个设计系统的可检索目录（含上游未列入 README 的 `slack`）；不在快速参考里的品牌从这里查找
 - `references/designs/<slug>.md`：134 份上游 DESIGN.md（仅统一 LF 换行，内容不变）
 - `LICENSE`、`THIRD_PARTY_NOTICES.md`、`references/SOURCES.md`：MIT 主许可、50 份 `DESIGN.md Pro` 的逐文件许可标记与来源记录
+
+评价与整理记录：[docs/SKILL-REVIEW.md](docs/SKILL-REVIEW.md)（整理前后指标、问题与取舍）。
 
 该技能目录是仓库资产，不是插件运行时代码，也不在 `package.json` 的 `files` 列表中。重新生成：
 
@@ -178,7 +181,7 @@ node -e "JSON.parse(require('fs').readFileSync('package.json','utf8'))"
 ├─ test/client-registration.test.js # 客户端 slot 注册与清单检查（2 项）
 ├─ test/awesome-design-md.test.js # awesome-design-md 技能校验与导入/导出测试（2 项）
 ├─ scripts/build-awesome-design-md-skill.mjs # 上游仓库 → DSH skill 的可复现转换脚本
-├─ skills/awesome-design-md/ # 转换出的 DSH skill（134 份设计分析 + 目录 + 许可）
+├─ skills/awesome-design-md/ # 转换出的 DSH skill（精简入口 + 19 卡快速参考 + 134 份设计分析 + 许可）
 ├─ cordis.patch.yml       # bundle 插入的 Host/Client 行
 ├─ locale/{zh,en}.json    # 插件管理页显示元数据
 ├─ icon.svg               # 原创图标

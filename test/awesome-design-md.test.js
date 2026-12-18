@@ -32,10 +32,14 @@ test('awesome-design-md: valid DSH skill with complete 134-entry catalog and lic
   assert.match(doc.description, /品牌\/网站风格/);
   assert.match(doc.whenToUse, /awesome-design-md collection/);
   assert.match(doc.body, /references\/index\.md/);
-  assert.match(doc.body, /references\/selection-guide\.md/);
-  assert.match(doc.body, /f263c872e7ca1d41581cfee762df0017ce9018cc/);
+  assert.match(doc.body, /references\/quick-reference\.md/);
+  assert.doesNotMatch(doc.body, /selection-guide/);
   assert.match(doc.body, /71 files omit Responsive Behavior/);
   assert.match(doc.body, /getdesign\.md License/);
+  const bodyWords = doc.body.trim().split(/\s+/).length;
+  assert.ok(bodyWords <= 800, `SKILL.md should stay lean; body has ${bodyWords} words`);
+  assert.ok(raw.trimEnd().split('\n').length <= 60, 'SKILL.md should stay short enough to scan in one pass');
+  await assert.rejects(fs.access(path.join(SKILL_DIR, 'references', 'selection-guide.md')));
 
   const designDir = path.join(SKILL_DIR, 'references', 'designs');
   const designFiles = (await fs.readdir(designDir)).filter((name) => name.endsWith('.md')).sort();
@@ -116,13 +120,52 @@ test('awesome-design-md: valid DSH skill with complete 134-entry catalog and lic
   assert.match(sources, /`slack` is present upstream but unlisted/);
   assert.match(sources, /Files without a Responsive Behavior section: 71/);
   assert.match(sources, /omit.*README|stub README/i);
+  assert.match(sources, /quick-reference\.md/);
+  assert.doesNotMatch(sources, /selection-guide\.md/);
 
-  // Every slug used by selection-guide.md exists in the catalog.
-  const guide = await fs.readFile(path.join(SKILL_DIR, 'references', 'selection-guide.md'), 'utf8');
-  const known = new Set(slugs);
-  const tokens = [...guide.matchAll(/`([a-z0-9][a-z0-9.-]*)`/g)].map((match) => match[1]);
-  const missing = tokens.filter((token) => !known.has(token) && !['index.md'].includes(token));
-  assert.deepEqual(missing, [], 'selection-guide must only name real design slugs');
+  // The quick-start layer must stay small, accurate, and linked to real full docs.
+  const quick = await fs.readFile(path.join(SKILL_DIR, 'references', 'quick-reference.md'), 'utf8');
+  const cards = [...quick.matchAll(/^### (.+?) \(`([^`]+)`\)/gm)];
+  assert.equal(cards.length, 19);
+  assert.match(quick, /## Pick by intent/);
+  assert.match(quick, /## Brief template/);
+  assert.match(quick, /other 115 designs/);
+  const knownSlugs = new Set(slugs);
+  const intentBlock = quick.slice(quick.indexOf('## Pick by intent'), quick.indexOf('## Marketing sites'));
+  const intentRows = intentBlock.split('\n').filter((line) => line.startsWith('| ') && !line.startsWith('| Need') && !line.startsWith('| ---'));
+  assert.equal(intentRows.length, 12);
+  for (const match of intentBlock.matchAll(/`([^`]+)`/g)) {
+    if (match[1] === 'index.md') continue;
+    assert.ok(knownSlugs.has(match[1]), `intent router slug "${match[1]}" must exist in the catalog`);
+  }
+  const seenCards = new Set();
+  for (let index = 0; index < cards.length; index += 1) {
+    const start = cards[index].index;
+    const nextCard = index + 1 < cards.length ? cards[index + 1].index : quick.indexOf('\n## Brief template', start);
+    const block = quick.slice(start, nextCard > start ? nextCard : quick.length);
+    const slug = cards[index][2];
+    assert.ok(knownSlugs.has(slug), `quick card slug "${slug}" must exist`);
+    assert.ok(!seenCards.has(slug), `quick card slug "${slug}" must be unique`);
+    seenCards.add(slug);
+    assert.ok(block.includes(`- **Read full:** \`references/designs/${slug}.md\``), `${slug}: Read full link`);
+    assert.match(block, /^- \*\*Best for:\*\*/m, slug);
+    assert.match(block, /^- \*\*Tokens:\*\*/m, slug);
+    assert.match(block, /^- \*\*Type:\*\*/m, slug);
+    const docText = await fs.readFile(path.join(designDir, `${slug}.md`), 'utf8');
+    const lowered = docText.toLowerCase();
+    const hexes = [...new Set([...block.matchAll(/#[0-9a-fA-F]{6}\b/g)].map((match) => match[0].toLowerCase()))];
+    assert.ok(hexes.length >= 2, `${slug}: card should list core tokens`);
+    for (const hex of hexes) assert.ok(lowered.includes(hex), `${slug}: token ${hex} must appear in its DESIGN.md`);
+    const typeLine = /^- \*\*Type:\*\* (.+)$/m.exec(block);
+    assert.ok(typeLine, `${slug}: type line`);
+    const font = /`([^`]+)`/.exec(typeLine[1]);
+    assert.ok(font, `${slug}: primary font in Type line`);
+    assert.ok(docText.includes(font[1]), `${slug}: font "${font[1]}" must appear in its DESIGN.md`);
+  }
+  assert.equal(seenCards.size, 19);
+  for (const slug of ['stripe', 'linear.app', 'apple', 'anthropic', 'ibm', 'airbnb', 'ferrari', 'dell-1996']) {
+    assert.ok(seenCards.has(slug), `quick cards should cover ${slug}`);
+  }
 });
 
 test('awesome-design-md: imports through the Skills Console at bundle limits and exports back', async () => {
