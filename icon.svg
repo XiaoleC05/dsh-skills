@@ -1,0 +1,17 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="8.5" y="6.2" width="17" height="22" rx="3" fill="url(#skc-back)" fill-opacity="0.86" transform="rotate(-7 8.5 6.2)" />
+  <rect x="11.3" y="7.6" width="17.4" height="22.2" rx="3.2" fill="url(#skc-front)" />
+  <rect x="11.8" y="8.1" width="16.4" height="21.2" rx="2.7" stroke="#FFFFFF" stroke-opacity="0.26" stroke-width="0.8" />
+  <path d="M20 12.8C20.7 15.7 22 17.2 25 17.9C22 18.5 20.7 19.9 20 22.8C19.3 19.9 18 18.5 15 17.9C18 17.2 19.3 15.7 20 12.8Z" fill="#FFFFFF" />
+  <path d="M16.1 25H23.9" stroke="#FFFFFF" stroke-opacity="0.9" stroke-width="1.35" stroke-linecap="round" />
+  <defs>
+    <linearGradient id="skc-back" x1="10" y1="6" x2="23" y2="29" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A7C1FF" />
+      <stop offset="1" stop-color="#6C8DFF" />
+    </linearGradient>
+    <linearGradient id="skc-front" x1="19" y1="8" x2="21" y2="30" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#5474FF" />
+      <stop offset="1" stop-color="#2C48D9" />
+    </linearGradient>
+  </defs>
+</svg>

@@ -1,0 +1,3 @@
+- insert:
+    - id: skills-console
+      name: '@local/dsh-skills-console'
