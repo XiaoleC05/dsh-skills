@@ -14,11 +14,11 @@
 | 客户端语法 | `node --check client.js` | 通过 |
 | Host 文件语法 | `node --check index.js src/*.js` | 通过 |
 | 安装 | `plugin_manager install_bundle`（目标 `D:\05_Code\dsh-skills`） | `application: applied`，`warnings: []`，`stage: enable`，依赖为 `link:D:/05_Code/dsh-skills` |
-| Live 注册检查 | `cordis_inspect` + `plugin_manager list_plugins` | `include:skills-console` enabled + fiberPhase active；`main` 的 `skills-console` active；`sidebar.panellist` 的 `skills-console` active；`sidebar.footer.action` 的 `skills-console` active |
+| Live 注册检查 | `cordis_inspect` + `plugin_manager list_plugins` | `include:skills-console` enabled + fiberPhase active；`main` 的 `skills-console` active；`sidebar.panellist` 的 `skills-console` active；`sidebar.footer.action` 仅剩 `cordis-panel`，已无 `skills-console` |
 | 真实库导入 awesome-design-md | 用 `SkillConsoleService.importSkill` + `createZip` 导入 `$DSH_HOME/skills` | `status: imported`, `id: lib:dir:awesome-design-md`, `filesCount: 140`, ZIP 1,222,229 字节；库扫描 `counts.total: 1 / library: 1 / invalid: 0`，详情 valid、140 文件，stripe 引用与源一致 |
 | DSH 实时技能目录 | 导入后新回合系统技能目录 | `awesome-design-md` 出现在可用技能列表，描述正确（DSH 文件系统 watcher 已发现该技能） |
 | 打包清单 | `npm pack --dry-run --json --ignore-scripts` | 包含 README、client.js、index.js、src、locale、icon、docs、cordis.patch.yml；无第三方依赖 |
-| 侧边栏实际外观（只读截图） | CUA `getScreenshot`（未做任何输入/点击） | 深色主题下，侧边栏顶部导航和底部账号上方均可见“技能库”入口（截图含其他会话标题，未存入仓库） |
+| 侧边栏实际外观（只读截图） | CUA `getScreenshot`（未做任何输入/点击） | 深色主题下，侧边栏顶部导航可见“技能库”；左下角账号上方不再有第二个“技能库”入口（截图含其他会话标题，未存入仓库） |
 
 说明：`list_bundles` 目录（43 项）未单独定位到本插件的展示卡片；locale/icon 文件通过 JSON/SVG/路径测试与 npm pack 清单核对，但插件管理页内的渲染未做视觉核验。
 
@@ -46,7 +46,7 @@
 
 本会话的宿主机策略禁止在用户正在使用的 DSH 窗口做点击、键盘输入、滚动或切前台。审查与实现期间该窗口一直在运行其他会话，因此**没有实际点击进入控制台或做端到端 UI 操作**。以下仍需在方便时手动复验：
 
-1. 点击侧边栏顶部或底部 **技能库**，确认控制台页面打开、无渲染报错；左侧应列出已导入的 `awesome-design-md`（本地技能库 1 项），右侧详情/编辑区正常。
+1. 点击侧边栏顶部的 **技能库**，确认控制台页面打开、无渲染报错；左侧应列出已导入的 `awesome-design-md`（本地技能库 1 项），右侧详情/编辑区正常；界面左下角不应再出现第二个“技能库”。
 2. 新建技能（名称、描述、正文、开关），保存；确认右侧提示成功、左侧出现条目，文件出现在 `$DSH_HOME/skills/<name>/SKILL.md`，并重启/刷新后 DSH 技能目录可见。
 3. 编辑已有技能，分别在“编辑”和“源文件”标签保存；切换标签与离开面板后返回，确认草稿恢复与放弃清理符合提示。
 4. 导入 `.md` 与带资源目录的单技能 `.zip`，分别尝试跳过、覆盖、自动重命名；导出 ZIP 并核对资源字节。

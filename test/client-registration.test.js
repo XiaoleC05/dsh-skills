@@ -39,18 +39,14 @@ test('client bundle registers locale, main panel, and sidebar entry', async () =
     if (specifier === 'react') return reactStub;
     throw new Error('unexpected client require: ' + specifier);
   });
-  assert.deepEqual(plugin.inject, ['slots', 'locale', 'layout']);
+  assert.deepEqual(plugin.inject, ['slots', 'locale']);
   assert.equal(typeof plugin.apply, 'function');
 
   let dictionaries;
   let currentLocale = 'zh';
   const registrations = [];
   const effects = [];
-  const selectedPanels = [];
   const ctx = {
-    layout: {
-      selectPanel(id) { selectedPanels.push(id); },
-    },
     effect(fn, label) {
       const dispose = fn();
       effects.push({ label, dispose });
@@ -84,11 +80,8 @@ test('client bundle registers locale, main panel, and sidebar entry', async () =
   assert.deepEqual(Object.keys(dictionaries.zh).sort(), Object.keys(dictionaries.en).sort());
   const main = registrations.find((entry) => entry.options.name === 'main');
   const sidebar = registrations.find((entry) => entry.options.name === 'sidebar.panellist');
-  const footer = registrations.find((entry) => entry.options.name === 'sidebar.footer.action');
-  assert.ok(footer, 'registers the persistent sidebar footer action');
-  assert.equal(footer.options.id, 'skills-console');
-  assert.equal(footer.options.locale, 'skillsConsole');
-  assert.equal(typeof footer.component, 'function');
+  assert.equal(registrations.some((entry) => entry.options.name === 'sidebar.footer.action'), false, 'does not register a bottom-left footer shortcut');
+  assert.deepEqual(registrations.map((entry) => entry.options.name).sort(), ['main', 'sidebar.panellist']);
   assert.ok(main, 'registers the main panel');
   assert.equal(main.options.key, 'skills-console');
   assert.equal(main.options.locale, 'skillsConsole');
@@ -102,17 +95,6 @@ test('client bundle registers locale, main panel, and sidebar entry', async () =
   currentLocale = 'en';
   assert.equal(sidebar.options.label(), 'Skills');
   assert.ok(effects.some((entry) => entry.label === 'skills-console: dictionaries'));
-
-  const tree = footer.component({
-    t: (key) => dictionaries.en[key] ?? key,
-    wide: true,
-    usePanelInfo: (selector) => selector({ activePanelId: 'conversation' }),
-  });
-  const footerWrap = tree.props.children[1];
-  const footerButton = footerWrap.props.children;
-  assert.equal(footerButton.props['aria-label'], 'Open Skills console');
-  footerButton.props.onClick();
-  assert.deepEqual(selectedPanels, ['skills-console']);
 });
 
 test('manifest and display metadata point at existing files', async () => {

@@ -14,7 +14,6 @@ window.__ModuleLoader__.load({
     // Keep zh and en key sets identical. Keys are the single source of UI copy.
     const zh = {
       'panel.label': '技能库',
-      'footer.open': '打开 Skills 控制台',
       'page.title': 'Skills 控制台',
       'page.subtitle': '保存、导入、导出和管理本地技能；保存后 DSH 会在下次刷新技能目录时发现它。',
       'action.new': '新建技能',
@@ -188,7 +187,6 @@ window.__ModuleLoader__.load({
 
     const en = {
       'panel.label': 'Skills',
-      'footer.open': 'Open Skills console',
       'page.title': 'Skills console',
       'page.subtitle': 'Save, import, export, and manage local skills. Saved skills are picked up by DSH on its next catalog refresh.',
       'action.new': 'New skill',
@@ -740,18 +738,6 @@ window.__ModuleLoader__.load({
         ),
       );
     }
-
-    const SIDEBAR_CSS_TEXT = `
-.skc-sideWrap { box-sizing: border-box; width: 100%; padding: 0 8px 4px; }
-.skc-sideWrap--rail { display: flex; justify-content: center; width: auto; padding: 4px 0; }
-.skc-sideBtn { box-sizing: border-box; display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 10px; border: 0; border-radius: var(--dsw-radius-sm, 8px); background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 13px; font-weight: 500; line-height: 18px; text-align: left; cursor: pointer; transition: background-color 120ms ease, color 120ms ease; }
-.skc-sideBtn--rail { width: 36px; height: 36px; padding: 0; justify-content: center; }
-.skc-sideBtn--active { background: var(--dsw-specific-sidebar-nav-item-active, var(--dsw-alias-interactive-bg-hover)); color: var(--dsw-alias-label-primary); }
-.skc-sideBtn:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, var(--dsw-alias-brand-primary)); outline-offset: 2px; }
-.skc-sideLabel { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (hover: hover) { .skc-sideBtn:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); } }
-@media (prefers-reduced-motion: reduce) { .skc-sideBtn { transition: none; } }
-`;
 
     // ---------- Styles ----------
     const CSS_TEXT = `
@@ -2570,40 +2556,6 @@ window.__ModuleLoader__.load({
     function apply(ctx) {
       ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'skills-console: dictionaries');
       const t = ctx.locale.bind(NS);
-      const openConsole = () => {
-        ctx.layout.selectPanel(PANEL_ID);
-      };
-      // The sidebar navigation scrolls away with long session lists, so the footer
-      // keeps a persistent way in. Both controls open the same global main panel.
-      function FooterAction(props) {
-        const translate = typeof props.t === 'function' ? props.t : t;
-        const wide = props.wide !== false;
-        const usePanelInfo = typeof props.usePanelInfo === 'function' ? props.usePanelInfo : ((selector) => selector(undefined));
-        const active = Boolean(usePanelInfo((info) => Boolean(info && info.activePanelId === PANEL_ID)));
-        const label = translate('panel.label');
-        return h(
-          React.Fragment,
-          null,
-          h('style', { 'data-skc-side-style': 'true' }, SIDEBAR_CSS_TEXT),
-          h(
-            'div',
-            { className: classNames('skc-sideWrap', !wide && 'skc-sideWrap--rail') },
-            h(
-              'button',
-              {
-                type: 'button',
-                className: classNames('skc-sideBtn', !wide && 'skc-sideBtn--rail', active && 'skc-sideBtn--active'),
-                title: translate('footer.open'),
-                'aria-label': translate('footer.open'),
-                'aria-current': active ? 'page' : undefined,
-                onClick: openConsole,
-              },
-              h(SkillsPanelIcon, { size: wide ? 17 : 18, active }),
-              wide ? h('span', { className: 'skc-sideLabel' }, label) : null,
-            ),
-          ),
-        );
-      }
       ctx.slots.inject('main', () => ctx.slots.register({
         name: 'main',
         key: PANEL_ID,
@@ -2616,16 +2568,10 @@ window.__ModuleLoader__.load({
         label: () => t('panel.label'),
         locale: NS,
       }, SkillsPanelIcon));
-      ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
-        name: 'sidebar.footer.action',
-        id: PANEL_ID,
-        order: 5,
-        locale: NS,
-      }, FooterAction));
     }
 
     return {
-      inject: ['slots', 'locale', 'layout'],
+      inject: ['slots', 'locale'],
       apply,
     };
   },
