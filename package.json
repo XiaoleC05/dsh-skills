@@ -3,6 +3,12 @@
   "version": "0.1.0",
   "description": "Sidebar skills console for saving, importing, exporting, and managing local DeepSeek Harness skills.",
   "private": true,
+  "author": "XiaoleC05",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/XiaoleC05/dsh-skills.git"
+  },
   "type": "module",
   "scripts": {
     "test": "node --test test/*.test.js"
@@ -23,7 +29,9 @@
     "locale/*.json",
     "docs",
     "icon.svg",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
   ],
   "engines": {
     "dsh": "^0.3.0-rc.3"

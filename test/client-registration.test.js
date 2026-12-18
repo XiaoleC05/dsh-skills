@@ -97,6 +97,63 @@ test('client bundle registers locale, main panel, and sidebar entry', async () =
   assert.ok(effects.some((entry) => entry.label === 'skills-console: dictionaries'));
 });
 
+test('the sidebar entry hides while Workbench is active and returns when it stops', async () => {
+  const listeners = new Map();
+  let loaded;
+  const win = {
+    __ModuleLoader__: { load(definition) { loaded = definition; } },
+    addEventListener(type, listener) {
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type).add(listener);
+    },
+    removeEventListener(type, listener) { listeners.get(type)?.delete(listener); },
+    dispatch(type) { for (const listener of listeners.get(type) || []) listener({ type }); },
+  };
+  globalThis.window = win;
+  try {
+    await import(pathToFileURL(resolve(root, 'client.js')).href + '?presence-test=' + Date.now());
+    const ReactStub = {
+      Fragment: Symbol('Fragment'),
+      createElement() { return {}; },
+      useState() { return [undefined, () => {}]; },
+      useEffect() {},
+      useRef() { return { current: undefined }; },
+      useMemo(fn) { return fn(); },
+      useCallback(fn) { return fn; },
+    };
+    const plugin = loaded.factory(specifier => {
+      if (specifier === 'react') return ReactStub;
+      throw new Error('unexpected client require: ' + specifier);
+    });
+    const registrations = [];
+    let dispositions = 0;
+    const ctx = {
+      effect(fn) { return fn(); },
+      locale: { register() { return () => {}; }, bind() { return key => key; } },
+      slots: {
+        inject(owner, callback) { return callback(); },
+        register(options, component) {
+          registrations.push({ options, component });
+          return () => { dispositions += 1; };
+        },
+      },
+    };
+    plugin.apply(ctx);
+    assert.equal(registrations.filter(entry => entry.options.name === 'sidebar.panellist').length, 1);
+    assert.equal(registrations.filter(entry => entry.options.name === 'main').length, 1);
+    win.__DSH_WORKBENCH_ACTIVE__ = true;
+    win.dispatch('dsh-workbench:presence');
+    assert.equal(dispositions, 1, 'the sidebar registration is disposed while Workbench is active');
+    assert.equal(registrations.filter(entry => entry.options.name === 'sidebar.panellist').length, 1);
+    win.__DSH_WORKBENCH_ACTIVE__ = false;
+    win.dispatch('dsh-workbench:presence');
+    assert.equal(registrations.filter(entry => entry.options.name === 'sidebar.panellist').length, 2);
+    assert.equal(registrations.filter(entry => entry.options.name === 'main').length, 1, 'the main panel stays registered');
+  } finally {
+    delete globalThis.window;
+  }
+});
+
 test('manifest and display metadata point at existing files', async () => {
   const manifest = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
   assert.equal(manifest.name, '@local/dsh-skills-console');
