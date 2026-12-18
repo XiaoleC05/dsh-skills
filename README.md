@@ -113,6 +113,21 @@ user-invocable: true
 - 控制台依赖 DSH 的 HTTP Web 服务路由。若将插件用于非 HTTP 的静态壳环境，API 不可达，界面会给出连接失败提示。
 - 未保存草稿保存在本机浏览器的 `localStorage`（键前缀 `dsh.skillsConsole.draft.v1:`）。外部修改或导入覆盖了同一技能后，旧草稿会因基线时间不匹配而被忽略，不会套用到新内容上。切换 DSH 全局面板会卸载控制台页面；返回后重新选中对应技能或新建入口时会自动恢复未保存草稿。
 
+## 仓库附带技能：awesome-design-md
+
+`skills/awesome-design-md/` 是从 [VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md)（快照 commit `f263c872e7ca1d41581cfee762df0017ce9018cc`）转换出的规范 DSH skill：
+
+- [SKILL.md](skills/awesome-design-md/SKILL.md)：入口与工作流（选型 → 阅读对应 DESIGN.md → 提取设计 brief → 实现 → 验证）
+- `references/index.md`：全部 134 个设计系统的可检索目录（含上游未列入 README 的 `slack`）
+- `references/designs/<slug>.md`：134 份上游 DESIGN.md（仅统一 LF 换行，内容不变）
+- `LICENSE`、`THIRD_PARTY_NOTICES.md`、`references/SOURCES.md`：MIT 主许可、50 份 `DESIGN.md Pro` 的逐文件许可标记与来源记录
+
+该技能目录是仓库资产，不是插件运行时代码，也不在 `package.json` 的 `files` 列表中。重新生成：
+
+```powershell
+node scripts/build-awesome-design-md-skill.mjs --source <path-to-awesome-design-md-checkout>
+```
+
 ## 远程仓库与持续推送
 
 - GitHub（私有）：<https://github.com/XiaoleC05/dsh-skills>；默认分支 `main`。本地 `origin` 已配置并跟踪 `origin/main`。
@@ -132,13 +147,14 @@ git push
 无需构建步骤，所有代码是原生 ESM / 浏览器脚本。
 
 ```powershell
-# 全部测试（21 项 Host + 3 项克隆/HTTP + 2 项客户端注册/清单）
+# 全部测试（21 项 Host + 3 项克隆/HTTP + 2 项客户端注册/清单 + 2 项 awesome-design-md 转换/导入）
 npm test
 
 # 也可以分开运行
 node --test test/backend.test.js
 node --test test/clone.test.js
 node --test test/client-registration.test.js
+node --test test/awesome-design-md.test.js
 
 # 客户端语法检查
 node --check client.js
@@ -161,6 +177,9 @@ node -e "JSON.parse(require('fs').readFileSync('package.json','utf8'))"
 ├─ test/backend.test.js   # node:test 后端测试（21 项）
 ├─ test/clone.test.js     # 克隆（含资源保留）服务与 HTTP 测试（3 项）
 ├─ test/client-registration.test.js # 客户端 slot 注册与清单检查（2 项）
+├─ test/awesome-design-md.test.js # awesome-design-md 技能校验与导入/导出测试（2 项）
+├─ scripts/build-awesome-design-md-skill.mjs # 上游仓库 → DSH skill 的可复现转换脚本
+├─ skills/awesome-design-md/ # 转换出的 DSH skill（134 份设计分析 + 目录 + 许可）
 ├─ cordis.patch.yml       # bundle 插入的 Host/Client 行
 ├─ locale/{zh,en}.json    # 插件管理页显示元数据
 ├─ icon.svg               # 原创图标
