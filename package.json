@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-skills-console",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Sidebar skills console for saving, importing, exporting, and managing local DeepSeek Harness skills.",
   "private": true,
   "author": "XiaoleC05",
