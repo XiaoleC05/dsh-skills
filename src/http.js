@@ -8,10 +8,12 @@ const ROUTES = new Map([
   ['state', { method: 'GET' }],
   ['detail', { method: 'GET' }],
   ['export', { method: 'GET' }],
+  ['capabilities', { method: 'GET' }],
   ['save', { method: 'POST' }],
   ['delete', { method: 'POST' }],
   ['import', { method: 'POST' }],
   ['clone', { method: 'POST' }],
+  ['capabilities/toggle', { method: 'POST' }],
 ]);
 
 const SECURITY_HEADERS = {
@@ -182,6 +184,13 @@ export function createApiHandler(service, options = {}) {
   if (!service || typeof service.getState !== 'function') throw new TypeError('createApiHandler requires a SkillConsoleService');
   const logger = options.logger || console;
   const maxBodyBytes = Number.isFinite(options.maxBodyBytes) ? options.maxBodyBytes : MAX_BODY_BYTES;
+  const capabilities = options.capabilities || options.capabilityService || null;
+  const requireCapabilities = () => {
+    if (!capabilities || typeof capabilities.getCapabilities !== 'function' || typeof capabilities.toggleCapability !== 'function') {
+      throw new SkillConsoleError(503, 'unavailable', 'The capability service is not available');
+    }
+    return capabilities;
+  };
 
   return async function skillsConsoleApiHandler(req, res, peer) {
     try {
@@ -242,6 +251,21 @@ export function createApiHandler(service, options = {}) {
           });
           res.end(buffer);
           return;
+        }
+        case 'capabilities': {
+          const result = await requireCapabilities().getCapabilities();
+          return sendJson(res, 200, { ok: true, ...result });
+        }
+        case 'capabilities/toggle': {
+          const caps = requireCapabilities();
+          const body = await readJsonBody(req, maxBodyBytes);
+          const result = await caps.toggleCapability(body);
+          return sendJson(res, 200, {
+            ok: true,
+            changed: result.changed === true,
+            policy: result.policy,
+            capabilities: result.capabilities,
+          });
         }
         case 'save': {
           const body = await readJsonBody(req, maxBodyBytes);

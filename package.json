@@ -1,7 +1,7 @@
 {
   "name": "@local/dsh-skills-console",
-  "version": "0.1.1",
-  "description": "Sidebar skills console for saving, importing, exporting, and managing local DeepSeek Harness skills.",
+  "version": "0.2.0",
+  "description": "Sidebar skills and MCP capability console for DeepSeek Harness and external engines: edit, dedupe, and toggle per engine.",
   "private": true,
   "author": "XiaoleC05",
   "license": "MIT",

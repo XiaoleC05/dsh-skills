@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Skills console",
-    "description": "Adds a Skills entry to the sidebar. Open it to create, edit, import, export, and delete local skills stored in $DSH_HOME/skills, and to browse read-only project, user, and bundled skills. Saving writes SKILL.md files; DSH picks them up on its next catalog refresh. Import accepts Markdown with frontmatter or a single-skill ZIP, and export downloads a ZIP. Files stay on this machine; the console only reads the skill directories and workspace skill folders it shows."
+    "description": "Adds a Skills entry to the sidebar: create, edit, import, export, and delete local skills. The Capabilities view also lists skills and MCP across DSH and ten external engines, flags duplicates and conflicts, and toggles them per engine. Policy stays on this machine and is read by the DSH plugin and harness; MCP env maps, headers, and secrets are never returned."
   }
 }

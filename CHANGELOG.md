@@ -1,5 +1,14 @@
 # 变更日志
 
+## 0.2.0 — 2026-12-19
+
+- 新增「统一能力」控制台：同时盘点 DSH 与十个外部引擎（Claude Code、Codex、Pi、Antigravity、Grok Build、OpenCode、Kimi Code、ZCode、Oh My Pi、MiniMax Code）的技能和 MCP；按 LF 归一化内容哈希合并跨引擎重复技能，同名异内容/异指纹标冲突，同指纹 MCP 合并绑定。
+- 新增 `GET /skills-console/api/capabilities` 与 `POST /skills-console/api/capabilities/toggle`，增加 `src/capabilities.js`、`src/capability-sources.js`、`src/enforcement.js`。策略以稀疏 `policy.json` 保存，原子写 `catalog.json` 供 harness 读取；首次读取保留各引擎当前有效集合为 baseline，切回 baseline 自动删除覆盖；MCP 配置的 env、headers、URL 查询串和密钥不落盘、不返回。
+- 控制台新增按类型/搜索/11 引擎筛选、重复与冲突徽标、只读全引擎矩阵和单引擎开关；不可控与不支持的单元格显示原因且不可点。原技能库编辑器在视图切换时保持挂载，不丢草稿。
+- 新界面为控件不足的 ACP 原生技能/MCP 明确显示只读；Claude/Codex/Pi 原生项可控。DSH 侧用 prepended `agent/pre-step` 过滤技能目录/调用并重写目录消息，用 `ctx.tools.guard` 拦截被关闭的 `skill` 与 `mcp__<server>__*` 工具。
+- DSH 自有技能（含虚拟/内置）在 11 个引擎上全部可切换；Claude/Codex/Pi 的内置技能也可切换；只有无法隔离的 ACP 原生发现项保持只读。
+- 测试：新增 capabilities、client-capabilities、enforcement 套件；全套 63 项通过。
+
 ## 0.1.1 — 2026-12-18
 
 - 纳入已合并的 #8：只读技能元数据列表显示真实技能路径并回退来源标签，不再把所有注册表技能都显示成当前工作区路径；补充 `docs/SKILLS-REVIEW.md` 与 README 说明。

@@ -26,8 +26,9 @@ Failures use one shape:
 
 Known error codes: `invalid_request`, `invalid_id`, `not_found`, `conflict`,
 `invalid_skill`, `invalid_archive`, `unsupported_file`, `too_large`, `forbidden`,
-`read_only`, `method_not_allowed`, `library_unreadable`, `internal_error`.
-HTTP statuses: 400, 404, 409, 422, 415, 413, 403, 405, 500 respectively.
+`read_only`, `not_controllable`, `method_not_allowed`, `library_unreadable`,
+`storage_error`, `unavailable`, `internal_error`.
+HTTP statuses: 400, 404, 409, 422, 415, 413, 403, 405, 500, 503 respectively.
 
 ## Skill identity
 
@@ -279,6 +280,94 @@ Copies any valid skill (read-only or library) into a new library bundle, preserv
 
 Response: `{ "ok": true, "id": "lib:dir:code-review-copy", "name": "code-review-copy", "filesCount": 3, "skill": { /* summary */ } }`.
 
+## Capabilities
+
+The unified capability control plane across DSH and ten external engines. The full
+contract (engine ids, baseline, dedupe rules, catalog shape and cell reasons) lives
+in [CAPABILITIES.md](CAPABILITIES.md). Only metadata is stored or returned: MCP
+`env` maps, headers, raw arguments and remote URLs never appear in a response or in
+`policy.json` / `catalog.json`.
+
+### GET /capabilities
+
+Scans every engine root, reconciles the sparse policy and writes
+`<storageDir>/catalog.json` for harness adapters. Response:
+
+```json
+{
+  "ok": true,
+  "generatedAt": "2026-12-19T00:00:00.000Z",
+  "storageDir": "D:\\...\\storages\\dsh-skills-console",
+  "engines": [{ "id": "dsh", "name": "DeepSeek Harness", "kind": "native" }],
+  "skills": [{
+    "id": "skill:code-review",
+    "name": "code-review",
+    "description": "Review a change for correctness.",
+    "conflict": false,
+    "duplicateCount": 1,
+    "variants": [{
+      "id": "sk_ab12cd34ef567890",
+      "name": "code-review",
+      "description": "Review a change for correctness.",
+      "hash": "ab12cd34ef567890",
+      "origin": "external",
+      "valid": true,
+      "injectable": true,
+      "virtual": false,
+      "path": "D:\\...\\SKILL.md",
+      "bindings": [{ "engine": "claude-code", "source": "user", "label": "Claude Code · 用户技能", "origin": "external", "path": "D:\\...\\SKILL.md" }],
+      "engines": {
+        "claude-code": { "supported": true, "controllable": true, "baseline": true, "enabled": true, "overridden": false }
+      }
+    }]
+  }],
+  "mcp": [],
+  "policy": { "schemaVersion": 1, "revision": 0, "updatedAt": null, "engines": {} },
+  "summary": {}
+}
+```
+
+- `engines` lists all 11 engine ids; every variant `engines` map has a cell for each
+  of them: `{ supported, controllable, baseline, enabled, overridden, reason? }`.
+- `reason` appears only when `supported` or `controllable` is false: `unsupported`,
+  `not_controllable`, or `native-discovery` (native ACP engine items).
+- Skill groups add `description`; each skill variant carries its own `description`,
+  `valid`, `injectable`, `virtual` and (when file-backed) `path`. `duplicateCount` is
+  the total number of bindings across the group's variants.
+- `skills` and `mcp` are grouped arrays; `catalog.json` uses the same variants in a
+  flat array and is not itself returned here.
+
+### POST /capabilities/toggle
+
+```json
+{ "kind": "skill", "variantId": "sk_ab12cd34ef567890", "engine": "claude-code", "enabled": false }
+```
+
+- `kind`: `skill` or `mcp`; `variantId`: an id returned by `GET /capabilities`;
+  `engine`: one of the 11 ids; `enabled`: boolean. Malformed fields → 400
+  `invalid_request`. Unknown variant or engine → 404 `not_found`.
+- Unsupported or non-controllable cells → 400 `not_controllable`.
+- Only cells that differ from their baseline are stored in `policy.json`. Toggling a
+  cell back to its baseline deletes its override. `revision` is bumped once when the
+  policy actually changes; toggling to the value already in effect returns
+  `changed: false` without bumping it.
+- Both `policy.json` and `catalog.json` are updated before the request succeeds, and
+  reads/writes are serialized through one queue.
+
+Response:
+
+```json
+{
+  "ok": true,
+  "changed": true,
+  "policy": { "schemaVersion": 1, "revision": 1, "updatedAt": "2026-12-19T00:00:00.000Z", "engines": {} },
+  "capabilities": { "generatedAt": "2026-12-19T00:00:00.000Z", "storageDir": "D:\\...", "engines": [], "skills": [], "mcp": [], "policy": {}, "summary": {} }
+}
+```
+
+`capabilities` carries the same fields as the GET response without `ok`, so clients
+can replace their snapshot with it.
+
 ## GET /export?id=<id>
 
 Returns `200`, `Content-Type: application/zip`, and
@@ -291,9 +380,11 @@ registry skills export a synthesized `SKILL.md`. Invalid library entries → 422
 
 ## HTTP details
 
-- GET routes: `/state`, `/detail`, `/export`.
-- POST routes: `/save`, `/delete`, `/import`, `/clone`, `Content-Type: application/json`.
+- GET routes: `/state`, `/detail`, `/export`, `/capabilities`.
+- POST routes: `/save`, `/delete`, `/import`, `/clone`, `/capabilities/toggle`, `Content-Type: application/json`.
 - Wrong method → 405 with `Allow`.
 - POST with a foreign `Origin` or a cross-site `Sec-Fetch-Site` → 403 `forbidden`.
 - Non-owner or unauthenticated Peer → 403 `forbidden`.
 - Unexpected exceptions → 500 `internal_error` without stack details.
+- A handler created without a capability service returns 503 `unavailable` for the
+  two capability routes; the skill routes keep working.

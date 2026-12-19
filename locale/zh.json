@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Skills 控制台",
-    "description": "在侧边栏添加 Skills 入口。打开后可新建、编辑、导入、导出和删除保存在 $DSH_HOME/skills 中的本地技能，也可查看工作区、用户目录与内置来源的只读技能。保存会写入 SKILL.md，DSH 在下次刷新技能目录时发现；导入支持带 frontmatter 的 Markdown 或单技能 ZIP，导出会下载 ZIP。数据只保存在本机；控制台只读取所展示的技能目录和工作区技能文件夹。"
+    "description": "在侧边栏添加 Skills 入口：新建、编辑、导入、导出和删除本地技能，也可在「统一能力」中查看 DSH 与十个外部引擎的技能和 MCP，标出重复与冲突并按引擎开关。策略保存在本机，由 DSH 插件和 harness 读取执行；不输出 MCP 的 env、headers 或密钥。"
   }
 }
