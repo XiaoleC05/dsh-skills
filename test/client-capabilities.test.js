@@ -116,6 +116,90 @@ function makeCatalog() {
   };
 }
 
+function makeScopedGroup(kind, index, options) {
+  const opts = options || {};
+  const isMcp = kind === 'mcp';
+  const prefix = isMcp ? 'mc' : 'sk';
+  const name = (isMcp ? 'server-' : 'skill-') + String(index).padStart(2, '0');
+  const key = name.replace(/-/g, '_');
+  const conflict = opts.conflict === true;
+  const variantCount = conflict ? 2 : 1;
+  const variants = [];
+  for (let v = 0; v < variantCount; v += 1) {
+    const overrides = {};
+    if (opts.dshUnsupported) {
+      overrides.dsh = { supported: false, controllable: false, baseline: false, enabled: false, overridden: false, reason: 'unsupported' };
+    } else if (v === 0 && opts.dshOverride) {
+      overrides.dsh = { baseline: true, enabled: false, overridden: true };
+    }
+    if (opts.kimiUnsupported) {
+      overrides['kimi-code'] = { supported: false, controllable: false, baseline: false, enabled: false, overridden: false, reason: 'unsupported' };
+    }
+    if (v === 0 && opts.claudeOverride) overrides['claude-code'] = { baseline: true, enabled: false, overridden: true };
+    const engines = makeVariantEngines(overrides);
+    const owner = v === 0 && opts.claudeOverride ? 'claude-code' : (opts.dshUnsupported ? 'codex' : 'dsh');
+    const bindings = [isMcp
+      ? { engine: owner, label: 'Binding ' + name + '.' + v, path: 'C:\\config\\' + name + '.' + v + '.json' }
+      : { engine: owner, label: 'Binding ' + name + '.' + v, path: 'C:\\skills\\' + name + '\\' + v + '\\SKILL.md' }];
+    const variant = isMcp
+      ? { id: prefix + '_' + key + '_' + v, name, transport: 'stdio', fingerprint: 'fp_' + key + '_' + v, origin: 'external', bindings, engines }
+      : { id: prefix + '_' + key + '_' + v, name, description: 'Description for ' + name, hash: 'hash_' + key + '_' + v, origin: 'external', bindings, engines };
+    variants.push(variant);
+  }
+  let duplicateCount = variantCount;
+  if (!conflict && opts.merged > 1) {
+    duplicateCount = opts.merged;
+    for (let extra = 1; extra < duplicateCount; extra += 1) {
+      variants[0].bindings.push({ engine: 'dsh', label: 'Merged binding ' + name + '.' + extra, path: 'C:\\skills\\merged\\' + name + '\\' + extra + '\\SKILL.md' });
+    }
+  }
+  return {
+    id: (isMcp ? 'mcp:' : 'skill:') + name,
+    name,
+    description: isMcp ? undefined : 'Description for ' + name,
+    conflict,
+    duplicateCount,
+    variants,
+  };
+}
+
+// 16 skill groups: DSH can see 9, Kimi Code sees none. MCP has 3 groups (2 for DSH).
+// All-engine: 6 conflicts, 4 changed groups. DSH: 4 conflicts, 2 changed groups.
+function makeScopedCatalog() {
+  const specs = [
+    { conflict: true, dshOverride: true },
+    { conflict: true, dshOverride: true },
+    { conflict: true, claudeOverride: true },
+    { conflict: true },
+    { merged: 3 },
+    {},
+    {},
+    {},
+    {},
+    { conflict: true, dshUnsupported: true, claudeOverride: true },
+    { conflict: true, dshUnsupported: true },
+    { dshUnsupported: true },
+    { dshUnsupported: true },
+    { dshUnsupported: true },
+    { dshUnsupported: true },
+    { dshUnsupported: true },
+  ];
+  return {
+    ok: true,
+    generatedAt: '2026-12-19T00:00:00.000Z',
+    storageDir: 'D:\\storages\\dsh-skills-console',
+    engines: makeEngines(),
+    skills: specs.map((spec, index) => makeScopedGroup('skill', index + 1, Object.assign({ kimiUnsupported: true }, spec))),
+    mcp: [
+      makeScopedGroup('mcp', 1, { conflict: true, kimiUnsupported: true }),
+      makeScopedGroup('mcp', 2, { dshOverride: true, kimiUnsupported: true }),
+      makeScopedGroup('mcp', 3, { dshUnsupported: true, kimiUnsupported: true }),
+    ],
+    policy: {},
+    summary: {},
+  };
+}
+
 function makeStatelessReact() {
   return {
     Fragment: Symbol('Fragment'),
@@ -332,11 +416,35 @@ test('client module loads and registers matching zh/en capability dictionaries',
   assert.equal(zh['cap.kind.mcp'], 'MCP');
   assert.equal(en['cap.kind.skill'], 'Skills');
   assert.equal(en['cap.kind.mcp'], 'MCP');
-  assert.equal(zh['cap.engine.all'], '全部引擎');
-  assert.equal(en['cap.engine.all'], 'All engines');
+  assert.equal(zh['cap.engine.all'], '全部引擎（只读）');
+  assert.equal(en['cap.engine.all'], 'All engines (read-only)');
+  assert.ok(zh['cap.engine.modeAll'].includes('全部引擎（只读）'));
+  assert.ok(zh['cap.engine.modeAll'].includes('选择具体引擎后可切换'));
+  assert.ok(en['cap.engine.modeAll'].includes('All engines (read-only)'));
+  assert.ok(en['cap.engine.modeAll'].includes('Choose a specific engine to toggle'));
+  assert.equal(zh['cap.engine.modeOne'], '当前引擎：{engine} · 可切换开关');
+  assert.equal(en['cap.engine.modeOne'], 'Current engine: {engine} · switches can be toggled');
   assert.equal(zh['cap.badge.conflict'], '冲突');
   assert.match(zh['cap.badge.variants'], /变体/);
-  assert.match(zh['cap.badge.duplicates'], /重复/);
+  assert.equal(zh['cap.badge.duplicates'], '同名 {count} 处');
+  assert.equal(en['cap.badge.duplicates'], '{count} same-name entries');
+  assert.equal(zh['cap.quick.all'], '全部 ({count})');
+  assert.equal(zh['cap.quick.conflict'], '仅冲突 ({count})');
+  assert.equal(zh['cap.quick.changed'], '已改 ({count})');
+  assert.equal(en['cap.quick.all'], 'All ({count})');
+  assert.equal(en['cap.quick.conflict'], 'Conflicts only ({count})');
+  assert.equal(en['cap.quick.changed'], 'Changed ({count})');
+  assert.equal(zh['cap.list.metaEngine'], '本引擎：{controllable} 可切换 · {enabled} 已启用');
+  assert.equal(en['cap.list.metaEngine'], 'This engine: {controllable} switchable · {enabled} enabled');
+  assert.ok(zh['cap.notice.merged'].includes('合并显示'));
+  assert.ok(zh['cap.notice.merged'].includes('同名绑定共 {duplicates} 处'));
+  assert.ok(!Object.prototype.hasOwnProperty.call(zh, 'cap.notice.duplicate'), 'the old always-merged copy is gone');
+  assert.ok(!Object.prototype.hasOwnProperty.call(en, 'cap.notice.duplicate'), 'the old always-merged copy is gone');
+  assert.ok(zh['cap.notice.merged'].includes('内容相同的已合并'));
+  assert.ok(en['cap.notice.merged'].includes('identical ones are merged'));
+  assert.ok(zh['cap.empty.engine.title'].includes('{engine}'));
+  assert.ok(en['cap.empty.engine.title'].includes('{kind}'));
+  assert.ok(zh['cap.empty.noMatches.body'].includes('快速筛选'));
   assert.equal(zh['cap.badge.baseline'], '基线');
   assert.equal(zh['cap.badge.overridden'], '已改');
   assert.equal(zh['cap.badge.readonly'], '只读');
@@ -346,7 +454,6 @@ test('client module loads and registers matching zh/en capability dictionaries',
   assert.equal(en['cap.badge.overridden'], 'Changed');
   assert.equal(en['cap.badge.readonly'], 'Read-only');
   assert.equal(en['cap.state.unsupported'], 'Unsupported');
-  assert.match(en['cap.badge.duplicates'], /Duplicates/);
   assert.match(zh['cap.baseline'], /基线/);
   assert.match(en['cap.baseline'], /Baseline/);
   assert.match(zh['cap.reason.label'], /原因/);
@@ -378,6 +485,11 @@ test('capability helpers implement cell, engine, filter, and toggle-response rul
     filterCapabilityGroups,
     capabilityVariantStats,
     capabilityGroupStats,
+    capabilityGroupEngineStats,
+    capabilityGroupsForEngine,
+    capabilityQuickCounts,
+    filterCapabilityGroupsByQuick,
+    focusCapabilityDetail,
   } = helpers;
 
   const skillRequest = buildToggleRequest('skill', 'sk_ab12cd34ef56', 'claude-code', false);
@@ -481,6 +593,57 @@ test('capability helpers implement cell, engine, filter, and toggle-response rul
   assert.deepEqual(capabilityVariantStats(null), { total: 0, enabled: 0, overridden: 0 });
   assert.deepEqual(capabilityGroupStats(catalog.skills[0]), { variants: 2, total: 22, enabled: 9, overridden: 1, controllable: 20 });
   assert.deepEqual(capabilityGroupStats(null), { variants: 0, total: 0, enabled: 0, overridden: 0, controllable: 0 });
+
+  const scoped = makeScopedCatalog();
+  assert.equal(scoped.skills.length, 16);
+  const dshGroups = capabilityGroupsForEngine(scoped.skills, 'dsh');
+  assert.equal(dshGroups.length, 9, 'only groups with a supported variant for the engine remain');
+  assert.deepEqual(dshGroups.map((group) => group.name), ['skill-01', 'skill-02', 'skill-03', 'skill-04', 'skill-05', 'skill-06', 'skill-07', 'skill-08', 'skill-09']);
+  assert.equal(capabilityGroupsForEngine(scoped.skills, 'all'), scoped.skills);
+  assert.equal(capabilityGroupsForEngine(scoped.skills, null), scoped.skills);
+  assert.equal(capabilityGroupsForEngine(scoped.skills, 'kimi-code').length, 0);
+  assert.equal(capabilityGroupsForEngine(null, 'dsh').length, 0);
+  assert.equal(capabilityGroupsForEngine(scoped.mcp, 'dsh').length, 2);
+  assert.equal(capabilityGroupsForEngine(scoped.mcp, 'all').length, 3);
+
+  assert.deepEqual(capabilityGroupEngineStats(scoped.skills[0], 'dsh'), { supported: 2, controllable: 2, enabled: 1, overridden: 1, readonly: false });
+  assert.deepEqual(capabilityGroupEngineStats(scoped.skills[2], 'dsh'), { supported: 2, controllable: 2, enabled: 2, overridden: 0, readonly: false }, 'an override on another engine is not counted for DSH');
+  assert.deepEqual(capabilityGroupEngineStats(scoped.skills[5], 'dsh'), { supported: 1, controllable: 1, enabled: 1, overridden: 0, readonly: false });
+  assert.deepEqual(capabilityGroupEngineStats(scoped.skills[9], 'dsh'), { supported: 0, controllable: 0, enabled: 0, overridden: 0, readonly: false });
+  assert.deepEqual(capabilityGroupEngineStats(scoped.skills[9], 'claude-code'), { supported: 2, controllable: 2, enabled: 1, overridden: 1, readonly: false });
+  assert.deepEqual(capabilityGroupEngineStats(null, 'dsh'), { supported: 0, controllable: 0, enabled: 0, overridden: 0, readonly: false });
+  const readonlyGroup = { id: 'skill:locked', name: 'locked', conflict: false, duplicateCount: 1, variants: [{ id: 'sk_locked', name: 'locked', engines: makeVariantEngines({ dsh: { controllable: false, reason: 'not_controllable' } }) }] };
+  assert.deepEqual(capabilityGroupEngineStats(readonlyGroup, 'dsh'), { supported: 1, controllable: 0, enabled: 1, overridden: 0, readonly: true });
+  assert.deepEqual(capabilityGroupsForEngine([readonlyGroup], 'dsh'), [readonlyGroup], 'read-only but supported groups stay listed');
+
+  assert.deepEqual(capabilityQuickCounts(scoped.skills, 'all'), { all: 16, conflict: 6, changed: 4 });
+  assert.deepEqual(capabilityQuickCounts(scoped.skills, 'dsh'), { all: 9, conflict: 4, changed: 2 });
+  assert.deepEqual(capabilityQuickCounts(scoped.skills, 'kimi-code'), { all: 0, conflict: 0, changed: 0 });
+  assert.deepEqual(capabilityQuickCounts(scoped.mcp, 'all'), { all: 3, conflict: 1, changed: 1 });
+  assert.deepEqual(capabilityQuickCounts(scoped.mcp, 'dsh'), { all: 2, conflict: 1, changed: 1 });
+  assert.deepEqual(capabilityQuickCounts(null, 'dsh'), { all: 0, conflict: 0, changed: 0 });
+  assert.equal(filterCapabilityGroupsByQuick(scoped.skills, 'all', 'all'), scoped.skills);
+  assert.equal(filterCapabilityGroupsByQuick(scoped.skills, 'all', 'dsh').length, 9);
+  assert.deepEqual(filterCapabilityGroupsByQuick(scoped.skills, 'conflict', 'dsh').map((group) => group.name), ['skill-01', 'skill-02', 'skill-03', 'skill-04']);
+  assert.deepEqual(filterCapabilityGroupsByQuick(scoped.skills, 'changed', 'dsh').map((group) => group.name), ['skill-01', 'skill-02']);
+  assert.deepEqual(filterCapabilityGroupsByQuick(scoped.skills, 'changed', 'all').map((group) => group.name), ['skill-01', 'skill-02', 'skill-03', 'skill-10']);
+
+  const focused = [];
+  const focusRoot = {
+    querySelector(selector) {
+      return selector === '[data-skc-toggle]:not([disabled])' ? { focus(options) { focused.push(['switch', options]); } } : null;
+    },
+  };
+  assert.equal(focusCapabilityDetail(focusRoot), true);
+  assert.deepEqual(focused, [['switch', { preventScroll: true }]]);
+  focusRoot.querySelector = (selector) => (selector === '[data-skc-detail-title]' ? { focus(options) { focused.push(['title', options]); } } : null);
+  assert.equal(focusCapabilityDetail(focusRoot), true);
+  assert.deepEqual(focused[1], ['title', { preventScroll: true }]);
+  const legacyFocusRoot = { querySelector: () => ({ focus(options) { if (options) throw new TypeError('no options'); focused.push(['legacy', options]); } }) };
+  assert.equal(focusCapabilityDetail(legacyFocusRoot), true);
+  assert.deepEqual(focused[2], ['legacy', undefined]);
+  assert.equal(focusCapabilityDetail(null), false);
+  assert.equal(focusCapabilityDetail({}), false);
 });
 
 test('CapabilitiesPanel renders baseline, loading, error retry, empty, and catalog states', async () => {
@@ -539,7 +702,8 @@ test('CapabilitiesPanel renders baseline, loading, error retry, empty, and catal
   assert.ok(text.includes(zh['cap.subtitle']));
   assert.ok(text.includes(zh['cap.baseline']));
   assert.ok(text.includes(zh['cap.notice.conflict']));
-  assert.ok(text.includes('共发现 4 处同名定义，内容一致的已合并为 2 个变体'));
+  assert.ok(text.includes(zh['cap.notice.merged'].split('{duplicates}').join('4').split('{variants}').join('2')));
+  assert.ok(text.includes('合并显示：同名绑定共 4 处'));
   assert.ok(text.includes('已改 1 处'));
 
   const refreshButton = findAll(tree, (element) => element.props && element.props['data-skc-cap-refresh'] === 'true')[0];
@@ -566,7 +730,19 @@ test('CapabilitiesPanel renders baseline, loading, error retry, empty, and catal
   const options = findAll(select, (element) => element.type === 'option');
   assert.deepEqual(options.map((option) => option.props.value), ['all', ...ENGINE_IDS], 'selector lists All engines plus the 11 response engines');
   assert.deepEqual(options.map((option) => textOf(option)), [zh['cap.engine.all'], ...ENGINE_NAMES], 'engine names come from the response');
+  assert.ok(textOf(options[0]).includes('只读'), 'the All engines option is explicitly read-only');
   assert.equal(select.props.value, 'all');
+  const modeNote = findAll(tree, (element) => element.props && element.props['data-skc-engine-note'] === 'true')[0];
+  assert.ok(modeNote, 'the engine mode note is always present');
+  assert.equal(modeNote.props['data-skc-engine-mode'], 'readonly');
+  assert.ok(textOf(modeNote).includes('全部引擎（只读）'));
+  assert.ok(textOf(modeNote).includes('选择具体引擎后可切换'));
+
+  const quickButtons = findAll(tree, (element) => element.props && element.props['data-skc-quick']);
+  assert.deepEqual(quickButtons.map((button) => button.props['data-skc-quick']), ['all', 'conflict', 'changed']);
+  assert.equal(quickButtons[0].props['aria-pressed'], 'true');
+  assert.equal(quickButtons[1].props['aria-pressed'], 'false');
+  assert.deepEqual(quickButtons.map((button) => textOf(button)), ['全部 (2)', '仅冲突 (1)', '已改 (1)']);
 
   const groups = findAll(tree, (element) => element.props && element.props['data-skc-group'] !== undefined);
   assert.deepEqual(groups.map((group) => group.props['data-skc-group']), ['skill:code-review', 'skill:alpha']);
@@ -576,7 +752,8 @@ test('CapabilitiesPanel renders baseline, loading, error retry, empty, and catal
   assert.ok(firstGroupText.includes('code-review'));
   assert.ok(firstGroupText.includes('冲突'));
   assert.ok(firstGroupText.includes('变体 2'));
-  assert.ok(firstGroupText.includes('重复 ×4'));
+  assert.ok(firstGroupText.includes('同名 4 处'));
+  assert.ok(!firstGroupText.includes('重复 ×'));
   assert.ok(firstGroupText.includes('Review code changes before merge.'));
   assert.ok(firstGroupText.includes('已开启 9 个引擎绑定'));
   assert.ok(firstGroupText.includes('已改 1 处'));
@@ -587,7 +764,7 @@ test('CapabilitiesPanel renders baseline, loading, error retry, empty, and catal
   assert.equal(detail.length, 1);
   const detailText = textOf(detail[0]);
   assert.ok(detailText.includes(zh['cap.notice.conflict']));
-  assert.ok(detailText.includes(zh['cap.notice.duplicate'].split('{duplicates}').join('4').split('{variants}').join('2')));
+  assert.ok(detailText.includes(zh['cap.notice.merged'].split('{duplicates}').join('4').split('{variants}').join('2')));
 
   const cards = findAll(tree, (element) => element.type === CapabilityVariantCard);
   assert.equal(cards.length, 2, 'every variant is rendered');
@@ -603,6 +780,214 @@ test('CapabilitiesPanel renders baseline, loading, error retry, empty, and catal
 
   const errorTreeWithData = CapabilitiesPanel({ t, controller: controllerStub({ data: catalog, actionError: { message: 'boom' } }) });
   assert.ok(textOf(errorTreeWithData).includes('切换失败，已保留原状态：boom'));
+});
+
+test('CapabilitiesPanel scopes the list and quick filters to the chosen engine and combines them with search', async () => {
+  const harness = createHooksHarness();
+  const { helpers, dictionaries } = await createClient(harness.react);
+  const { CapabilitiesPanel } = helpers;
+  const zh = dictionaries.zh;
+  const t = translator(zh);
+  const catalog = makeScopedCatalog();
+  const ctrl = controllerStub({ data: catalog });
+  let tree = harness.render(() => CapabilitiesPanel({ t, controller: ctrl }));
+  const rerender = () => {
+    tree = harness.render(() => CapabilitiesPanel({ t, controller: ctrl }));
+    return tree;
+  };
+  const groupIds = () => findAll(tree, (element) => element.props && element.props['data-skc-group'] !== undefined).map((element) => element.props['data-skc-group']);
+  const groupById = (id) => findAll(tree, (element) => element.props && element.props['data-skc-group'] === id)[0];
+  const quickButton = (id) => findAll(tree, (element) => element.props && element.props['data-skc-quick'] === id)[0];
+  const quickTexts = () => findAll(tree, (element) => element.props && element.props['data-skc-quick']).map((element) => textOf(element));
+  const select = () => findAll(tree, (element) => element.props && element.props['data-skc-engine-select'] === 'true')[0];
+  const modeNote = () => findAll(tree, (element) => element.props && element.props['data-skc-engine-note'] === 'true')[0];
+  const kindTab = (id) => findAll(tree, (element) => element.props && element.props['data-skc-kind'] === id)[0];
+  const search = () => findAll(tree, (element) => element.props && element.props['data-skc-cap-search'] === 'true')[0];
+  const listHead = () => findAll(tree, (element) => element.props && element.props.className === 'skc-listHead')[0];
+  const chooseEngine = (id) => {
+    select().props.onChange({ target: { value: id } });
+    rerender();
+  };
+  const clickQuick = (id) => {
+    quickButton(id).props.onClick();
+    rerender();
+  };
+  const typeQuery = (value) => {
+    search().props.onChange({ target: { value } });
+    rerender();
+  };
+
+  // All engines: every group is listed and every badge/count covers all 11 engines.
+  assert.equal(groupIds().length, 16);
+  assert.ok(textOf(kindTab('skill')).includes('16'));
+  assert.ok(textOf(kindTab('mcp')).includes('3'));
+  assert.deepEqual(quickTexts(), ['全部 (16)', '仅冲突 (6)', '已改 (4)']);
+  assert.equal(select().props.value, 'all');
+  assert.equal(modeNote().props['data-skc-engine-mode'], 'readonly');
+  assert.ok(textOf(modeNote()).includes('全部引擎（只读）'));
+  assert.ok(textOf(modeNote()).includes('选择具体引擎后可切换'));
+
+  // A specific engine: only groups with a supported variant remain (16 -> 9 for DSH).
+  chooseEngine('dsh');
+  assert.equal(select().props.value, 'dsh');
+  assert.equal(modeNote().props['data-skc-engine-mode'], 'editable');
+  assert.ok(textOf(modeNote()).includes('当前引擎：DeepSeek Harness · 可切换开关'));
+  assert.deepEqual(groupIds(), ['skill:skill-01', 'skill:skill-02', 'skill:skill-03', 'skill:skill-04', 'skill:skill-05', 'skill:skill-06', 'skill:skill-07', 'skill:skill-08', 'skill:skill-09']);
+  assert.ok(textOf(kindTab('skill')).includes('9'));
+  assert.ok(textOf(kindTab('mcp')).includes('2'));
+  assert.ok(textOf(listHead()).includes('显示 9 / 9'));
+  assert.deepEqual(quickTexts(), ['全部 (9)', '仅冲突 (4)', '已改 (2)']);
+
+  const group1Text = textOf(groupById('skill:skill-01'));
+  assert.ok(group1Text.includes('本引擎：2 可切换 · 1 已启用'));
+  assert.ok(group1Text.includes('已改 1 处'));
+  assert.ok(!group1Text.includes('已开启'), 'DSH rows do not show the all-engine enabled count');
+  const group3Text = textOf(groupById('skill:skill-03'));
+  assert.ok(group3Text.includes('基线'));
+  assert.ok(!group3Text.includes('已改'), 'a claude-code override does not mark the DSH group as changed');
+  const group5Text = textOf(groupById('skill:skill-05'));
+  assert.ok(group5Text.includes('同名 3 处'));
+  assert.ok(!group5Text.includes('变体'));
+  const group6Text = textOf(groupById('skill:skill-06'));
+  assert.ok(group6Text.includes('本引擎：1 可切换 · 1 已启用'));
+  assert.ok(!group6Text.includes('已开启 11'));
+
+  // Quick filter + search stack; counts only follow kind/engine.
+  clickQuick('conflict');
+  assert.equal(quickButton('conflict').props['aria-pressed'], 'true');
+  assert.equal(quickButton('all').props['aria-pressed'], 'false');
+  assert.deepEqual(groupIds(), ['skill:skill-01', 'skill:skill-02', 'skill:skill-03', 'skill:skill-04']);
+  assert.deepEqual(quickTexts(), ['全部 (9)', '仅冲突 (4)', '已改 (2)'], 'chip counts do not shrink with the active quick filter');
+  typeQuery('skill-03');
+  assert.deepEqual(groupIds(), ['skill:skill-03']);
+  assert.ok(textOf(listHead()).includes('显示 1 / 9'));
+  typeQuery('skill-06');
+  assert.equal(groupIds().length, 0);
+  const noMatches = findAll(tree, (element) => element.props && element.props['data-skc-empty'] === 'noMatches');
+  assert.equal(noMatches.length, 1);
+  assert.ok(textOf(noMatches[0]).includes('没有匹配的能力'));
+  assert.ok(textOf(noMatches[0]).includes(zh['cap.empty.noMatches.body']));
+  assert.deepEqual(quickTexts(), ['全部 (9)', '仅冲突 (4)', '已改 (2)'], 'chip counts do not follow the search text');
+  const clearButton = findAll(noMatches[0], (element) => element.type === 'button' && textOf(element) === zh['action.clearFilters'])[0];
+  assert.ok(clearButton, 'no-match emptiness offers to clear search and quick filters');
+  clearButton.props.onClick();
+  rerender();
+  assert.equal(search().props.value, '');
+  assert.equal(quickButton('all').props['aria-pressed'], 'true');
+  assert.equal(groupIds().length, 9);
+
+  // Changed filter follows the engine: DSH has 2 changed groups, all engines has 4.
+  clickQuick('changed');
+  assert.deepEqual(groupIds(), ['skill:skill-01', 'skill:skill-02']);
+  chooseEngine('all');
+  assert.equal(select().props.value, 'all');
+  assert.equal(modeNote().props['data-skc-engine-mode'], 'readonly');
+  assert.equal(quickButton('changed').props['aria-pressed'], 'true', 'the quick filter stays applied when the engine changes');
+  assert.deepEqual(groupIds(), ['skill:skill-01', 'skill:skill-02', 'skill:skill-03', 'skill:skill-10']);
+  assert.deepEqual(quickTexts(), ['全部 (16)', '仅冲突 (6)', '已改 (4)']);
+  assert.ok(textOf(kindTab('skill')).includes('16'));
+  assert.ok(textOf(kindTab('mcp')).includes('3'));
+  clickQuick('all');
+  assert.equal(groupIds().length, 16);
+  assert.equal(quickButton('all').props['aria-pressed'], 'true');
+  const group6AllText = textOf(groupById('skill:skill-06'));
+  assert.ok(group6AllText.includes('已开启 10 个引擎绑定'));
+  assert.ok(group6AllText.includes('基线'));
+
+  // A manual selection survives engine changes while the group stays in scope.
+  chooseEngine('dsh');
+  groupById('skill:skill-06').props.onClick();
+  rerender();
+  const detailId = () => findAll(tree, (element) => element.props && element.props['data-skc-group-detail'])[0].props['data-skc-group-detail'];
+  assert.equal(detailId(), 'skill:skill-06');
+  chooseEngine('claude-code');
+  assert.equal(groupIds().length, 16);
+  assert.equal(detailId(), 'skill:skill-06', 'selection is kept when the chosen group remains visible');
+
+  // Kind counts and quick counts follow the engine for MCP too.
+  chooseEngine('dsh');
+  kindTab('mcp').props.onClick();
+  rerender();
+  assert.equal(kindTab('mcp').props['aria-pressed'], 'true');
+  assert.deepEqual(groupIds(), ['mcp:server-01', 'mcp:server-02']);
+  assert.ok(textOf(kindTab('skill')).includes('9'));
+  assert.ok(textOf(kindTab('mcp')).includes('2'));
+  assert.deepEqual(quickTexts(), ['全部 (2)', '仅冲突 (1)', '已改 (1)']);
+  chooseEngine('all');
+  assert.deepEqual(groupIds(), ['mcp:server-01', 'mcp:server-02', 'mcp:server-03']);
+  assert.deepEqual(quickTexts(), ['全部 (3)', '仅冲突 (1)', '已改 (1)']);
+  assert.ok(textOf(kindTab('skill')).includes('16'));
+  assert.ok(textOf(kindTab('mcp')).includes('3'));
+
+  // A third empty state: this engine has no supported groups at all.
+  kindTab('skill').props.onClick();
+  rerender();
+  chooseEngine('kimi-code');
+  assert.equal(select().props.value, 'kimi-code');
+  assert.equal(groupIds().length, 0);
+  const engineEmpty = findAll(tree, (element) => element.props && element.props['data-skc-empty'] === 'engine');
+  assert.equal(engineEmpty.length, 1);
+  assert.ok(textOf(engineEmpty[0]).includes('“Kimi Code”下没有可用的技能'));
+  assert.ok(textOf(engineEmpty[0]).includes(zh['cap.empty.engine.body'].split('{engine}').join('Kimi Code').split('{kind}').join('技能')));
+  assert.deepEqual(quickTexts(), ['全部 (0)', '仅冲突 (0)', '已改 (0)']);
+  assert.ok(textOf(kindTab('skill')).includes('0'));
+  assert.equal(findAll(tree, (element) => element.props && element.props['data-skc-empty'] === 'noMatches').length, 0, 'engine emptiness is distinct from search emptiness');
+  const viewAllButton = findAll(engineEmpty[0], (element) => element.type === 'button' && textOf(element) === zh['cap.empty.engine.action'])[0];
+  assert.ok(viewAllButton);
+  viewAllButton.props.onClick();
+  rerender();
+  assert.equal(select().props.value, 'all');
+  assert.equal(groupIds().length, 16);
+  assert.equal(findAll(tree, (element) => element.props && element.props['data-skc-empty']).length, 0);
+});
+
+test('duplicate wording only mentions merged display when bindings outnumber variants', async () => {
+  const { helpers, dictionaries } = await createClient();
+  const { CapabilitiesPanel } = helpers;
+  const zh = dictionaries.zh;
+  const t = translator(zh);
+
+  // duplicateCount === variants.length with >1 variant: same-name conflicts, nothing merged.
+  const conflictCatalog = makeCatalog();
+  const conflictGroup = conflictCatalog.skills[0];
+  conflictGroup.duplicateCount = conflictGroup.variants.length;
+  const conflictTree = CapabilitiesPanel({ t, controller: controllerStub({ data: conflictCatalog }) });
+  const conflictDetail = findAll(conflictTree, (element) => element.props && element.props['data-skc-group-detail'] === 'skill:code-review')[0];
+  const conflictDetailText = textOf(conflictDetail);
+  assert.ok(conflictDetailText.includes(zh['cap.notice.conflict']));
+  assert.ok(!conflictDetailText.includes('合并显示'), 'two conflicting variants with two bindings are not described as merged');
+  assert.ok(!conflictDetailText.includes(zh['cap.notice.merged'].split('{duplicates}')[0]));
+  const conflictListText = textOf(findAll(conflictTree, (element) => element.props && element.props['data-skc-group'] === 'skill:code-review')[0]);
+  assert.ok(conflictListText.includes('同名 2 处'), 'the badge counts binding locations');
+  assert.ok(conflictListText.includes('变体 2'));
+  assert.ok(conflictListText.includes('冲突'));
+  assert.ok(!conflictListText.includes('合并'));
+
+  // duplicateCount > variants.length: some bindings share content and are merged.
+  const mergedCatalog = makeCatalog();
+  const mergedGroup = mergedCatalog.skills[0];
+  mergedGroup.conflict = false;
+  mergedGroup.duplicateCount = 5;
+  mergedGroup.variants = [mergedGroup.variants[0]];
+  const mergedTree = CapabilitiesPanel({ t, controller: controllerStub({ data: mergedCatalog }) });
+  const mergedDetailText = textOf(findAll(mergedTree, (element) => element.props && element.props['data-skc-group-detail'] === 'skill:code-review')[0]);
+  const mergedNotice = zh['cap.notice.merged'].split('{duplicates}').join('5').split('{variants}').join('1');
+  assert.ok(mergedDetailText.includes(mergedNotice));
+  assert.ok(!mergedDetailText.includes(zh['cap.notice.conflict']));
+  const mergedListText = textOf(findAll(mergedTree, (element) => element.props && element.props['data-skc-group'] === 'skill:code-review')[0]);
+  assert.ok(mergedListText.includes('同名 5 处'));
+  assert.ok(!mergedListText.includes('冲突'));
+
+  // duplicateCount === variants.length === 1: neither a conflict nor a merge notice.
+  const singleCatalog = makeCatalog();
+  const singleGroup = singleCatalog.skills[1];
+  assert.equal(singleGroup.duplicateCount, 1);
+  assert.equal(singleGroup.variants.length, 1);
+  const singleTree = CapabilitiesPanel({ t, controller: controllerStub({ data: singleCatalog }) });
+  const singleDetailText = textOf(findAll(singleTree, (element) => element.props && element.props['data-skc-group-detail'] === 'skill:alpha')[0]);
+  assert.ok(!singleDetailText.includes('合并显示'));
+  assert.ok(!singleDetailText.includes('同名冲突'));
+  assert.ok(!textOf(singleTree).includes('同名 1 处'));
 });
 
 test('variant card shows descriptions and bindings, and the all-engine matrix is read-only', async () => {
@@ -778,6 +1163,10 @@ test('variant card engine switch is enabled only for supported && controllable c
   assert.ok(textOf(pendingCard).includes('保存中…'));
   assert.ok(textOf(pendingCard).includes('已开启'), 'the previous state stays visible while pending');
   assert.ok(findAll(pendingCard, (element) => typeof element.type === 'function' && element.props && element.props.size === 14).length >= 1, 'a pending spinner is rendered');
+  const pendingRow = findAll(pendingCard, (element) => element.props && element.props['data-skc-toggle-row'] === 'true')[0];
+  assert.equal(pendingRow.props['aria-busy'], 'true', 'the switch row announces that it is busy while pending');
+  const idleRow = findAll(claudeCard, (element) => element.props && element.props['data-skc-toggle-row'] === 'true')[0];
+  assert.equal(idleRow.props['aria-busy'], undefined, 'idle rows are not marked busy');
   pendingSwitch.props.onClick();
   assert.equal(toggled.length, 2, 'a pending switch ignores clicks');
 
@@ -1119,7 +1508,12 @@ test('SkillsConsolePage switches top-level views without unmounting a dirty edit
     viewTab(tree, 'library').props.onClick();
     tree = harness.render(() => page({ t }));
     assert.equal(libraryWrappers(tree)[0].props.hidden, false);
-    assert.equal(capabilityWrappers(tree).length, 0, 'only the capability view unmounts when leaving it');
+    assert.equal(capabilityWrappers(tree).length, 1, 'the capability view stays mounted while hidden');
+    assert.equal(capabilityWrappers(tree)[0].props.hidden, true);
+    panel = capPanel(tree);
+    assert.ok(panel, 'CapabilitiesPanel is not unmounted when leaving the view');
+    assert.equal(panel.props.controller.loading, false);
+    assert.equal(panel.props.controller.data.skills.length, 2, 'loaded capability data survives the hidden state');
     assert.equal(pageSection(tree).props['aria-labelledby'], 'skc-title');
     assert.equal(viewTab(tree, 'library').props['aria-pressed'], 'true');
     editors = editorElements(tree);
@@ -1131,6 +1525,8 @@ test('SkillsConsolePage switches top-level views without unmounting a dirty edit
     viewTab(tree, 'capabilities').props.onClick();
     tree = harness.render(() => page({ t }));
     assert.equal(calls.filter((call) => call.url === '/skills-console/api/capabilities').length, 1, 're-entering reuses the catalog already loaded');
+    assert.equal(capabilityWrappers(tree).length, 1);
+    assert.equal(capabilityWrappers(tree)[0].props.hidden, false);
     panel = capPanel(tree);
     assert.equal(panel.props.controller.loading, false);
     assert.equal(panel.props.controller.data.skills.length, 2);
@@ -1171,7 +1567,26 @@ test('client source wires the capability view and HTTP contract without native d
   assert.match(source, /cap\.engine\.hintAll/);
   assert.match(source, /cap\.engine\.hintOne/);
   assert.match(source, /cap\.notice\.conflict/);
-  assert.match(source, /cap\.notice\.duplicate/);
+  assert.match(source, /cap\.notice\.merged/);
+  assert.doesNotMatch(source, /cap\.notice\.duplicate/);
+  assert.match(source, /cap\.quick\.conflict/);
+  assert.match(source, /cap\.quick\.changed/);
+  assert.match(source, /'data-skc-quick': chip\.id/);
+  assert.match(source, /'data-skc-engine-note': 'true'/);
+  assert.match(source, /cap\.engine\.modeAll/);
+  assert.match(source, /capabilityGroupsForEngine\(groups, activeEngineId\)/);
+  assert.match(source, /variantList\.length > 0 && duplicates > variantList\.length/, 'merged copy only renders when bindings outnumber variants');
+  assert.match(source, /hidden: view !== 'capabilities'/, 'capabilities stay mounted while hidden after first use');
+  assert.match(source, /setCapabilitiesOpened\(true\)/);
+  assert.match(source, /'aria-busy': isPending \? 'true' : undefined/);
+  assert.match(source, /'aria-atomic': 'true'/, 'toasts are atomic live regions');
+  assert.match(source, /'aria-live': toast\.tone === 'error' \? 'assertive' : 'polite'/, 'toasts stay live regions');
+  assert.match(source, /function focusCapabilityDetail\(root\)/);
+  assert.match(source, /focusCapabilityDetail\(detailRef\.current\)/);
+  assert.match(source, /'data-skc-detail-title': 'true'/);
+  assert.match(source, /viewScrollRef/, 'scroll offsets are remembered per view');
+  assert.match(source, /ref: props\.listRef/, 'the capability list scroll offset is captured before hiding');
+  assert.match(source, /viewScrollRef\.current\.list/);
 
   const capabilitySlice = source.slice(source.indexOf('// ---------- Capability catalog helpers ----------'), source.indexOf('// ---------- The console page ----------'));
   assert.ok(capabilitySlice.length > 1000);

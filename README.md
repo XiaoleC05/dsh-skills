@@ -17,7 +17,7 @@
 | 只读来源 | 工作区、用户目录、内置包等来源只读可预览、可导出。点击 **复制到技能库** 会立即完整克隆为一个本地技能（自动使用 `<name>-copy` 或递增后缀），保留资源文件、未知 frontmatter 与正文，然后可直接编辑。 |
 | 异常可见 | 技能库中缺少 `SKILL.md`、frontmatter 无效或调用开关非法的条目仍会列出并标记“需修复”，可在源文件中修正或删除；外部来源的坏条目会被跳过。 |
 | 统一能力（跨引擎） | 同时盘点 DSH、Claude Code、Codex、Pi、Antigravity、Grok Build、OpenCode、Kimi Code、ZCode、Oh My Pi、MiniMax Code 的技能与 MCP：同名同内容合并绑定，同名异内容/异指纹标冲突；按引擎给出 `supported / controllable / baseline / enabled`，开关写入稀疏 `policy.json` 并由 harness 读取 `catalog.json`。MCP 的 env、headers、URL 参数与密钥不写入、不输出。 |
-| 按引擎生效 | 控制台顶部切换「技能库 / 统一能力」。统一能力里可按技能或 MCP、名称和 11 个引擎筛选；选「全部引擎」看只读矩阵，选具体引擎后只给该引擎的 `supported && controllable` 单元格显示开关。首次读取保留各引擎当前有效集合为 baseline；改回 baseline 会删除对应覆盖记录。 |
+| 按引擎生效 | 控制台顶部切换「技能库 / 统一能力」。统一能力里可按技能或 MCP、名称、11 个引擎以及「全部 / 仅冲突 / 已改」快速筛选；选「全部引擎（只读）」看只读矩阵，选具体引擎后列表只显示该引擎有可切换项的组，并只给 `supported && controllable` 单元格显示开关。首次读取保留各引擎当前有效集合为 baseline；改回 baseline 会删除对应覆盖记录。 |
 
 ## 使用
 

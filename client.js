@@ -164,19 +164,27 @@ window.__ModuleLoader__.load({
       'cap.search.placeholder': '搜索名称、描述、路径或绑定…',
       'cap.search.label': '搜索能力',
       'cap.engine.label': '引擎视图',
-      'cap.engine.all': '全部引擎',
+      'cap.engine.all': '全部引擎（只读）',
+      'cap.engine.modeAll': '全部引擎（只读）· 选择具体引擎后可切换',
+      'cap.engine.modeOne': '当前引擎：{engine} · 可切换开关',
       'cap.engine.hintAll': '只读矩阵：点击引擎名称可切到该引擎的开关视图。',
-      'cap.engine.hintOne': '仅显示 {engine} 的开关。切到“全部引擎”可查看只读矩阵。',
+      'cap.engine.hintOne': '仅显示 {engine} 的开关。切到“全部引擎（只读）”可查看只读矩阵。',
       'cap.engine.header': '引擎',
       'cap.engine.headerState': '状态',
       'cap.engine.open': '切到 {engine} 视图',
       'cap.list.label': '能力列表',
       'cap.list.summary': '显示 {shown} / {total}',
       'cap.list.meta': '已开启 {enabled} 个引擎绑定',
+      'cap.list.metaEngine': '本引擎：{controllable} 可切换 · {enabled} 已启用',
+      'cap.list.metaEngineReadonly': '本引擎：只读 · {enabled} 已启用',
       'cap.list.loading': '正在加载能力目录…',
+      'cap.quick.label': '快速筛选',
+      'cap.quick.all': '全部 ({count})',
+      'cap.quick.conflict': '仅冲突 ({count})',
+      'cap.quick.changed': '已改 ({count})',
       'cap.badge.conflict': '冲突',
       'cap.badge.variants': '变体 {count}',
-      'cap.badge.duplicates': '重复 ×{count}',
+      'cap.badge.duplicates': '同名 {count} 处',
       'cap.badge.baseline': '基线',
       'cap.badge.overridden': '已改',
       'cap.badge.overriddenCount': '已改 {count} 处',
@@ -191,7 +199,7 @@ window.__ModuleLoader__.load({
       'cap.variant.noBindings': '没有引擎绑定记录。',
       'cap.variant.enginesTitle': '引擎状态',
       'cap.notice.conflict': '同名冲突：这些变体的内容不同，各自独立控制。请确认每个引擎要使用哪一个变体。',
-      'cap.notice.duplicate': '同名去重：共发现 {duplicates} 处同名定义，内容一致的已合并为 {variants} 个变体。',
+      'cap.notice.merged': '合并显示：同名绑定共 {duplicates} 处，其中内容相同的已合并为 {variants} 个变体展示。',
       'cap.state.on': '已开启',
       'cap.state.off': '已关闭',
       'cap.state.unsupported': '不支持',
@@ -209,8 +217,11 @@ window.__ModuleLoader__.load({
       'cap.empty.skills.body': '当前目录里没有发现技能。刷新后再试。',
       'cap.empty.mcp.title': '还没有可管理的 MCP 服务',
       'cap.empty.mcp.body': '当前目录里没有发现 MCP 服务。刷新后再试。',
+      'cap.empty.engine.title': '“{engine}”下没有可用的{kind}',
+      'cap.empty.engine.body': '当前目录里的{kind}都不受 {engine} 支持。切回“全部引擎（只读）”可查看只读矩阵。',
+      'cap.empty.engine.action': '查看全部引擎',
       'cap.empty.noMatches.title': '没有匹配的能力',
-      'cap.empty.noMatches.body': '换个关键词，或清除搜索。',
+      'cap.empty.noMatches.body': '当前类型与引擎范围内，没有符合搜索或快速筛选条件的项。清除条件后再试。',
       'cap.error.title': '无法加载能力目录',
       'cap.error.notFound': '这个能力已不存在，可能已被其他窗口更新。请刷新后重试。',
       'cap.error.notControllable': '这个开关不可控或不受支持，不能在这里修改。',
@@ -410,19 +421,27 @@ window.__ModuleLoader__.load({
       'cap.search.placeholder': 'Search name, description, path, or binding…',
       'cap.search.label': 'Search capabilities',
       'cap.engine.label': 'Engine view',
-      'cap.engine.all': 'All engines',
+      'cap.engine.all': 'All engines (read-only)',
+      'cap.engine.modeAll': 'All engines (read-only) · Choose a specific engine to toggle',
+      'cap.engine.modeOne': 'Current engine: {engine} · switches can be toggled',
       'cap.engine.hintAll': 'Read-only matrix: select an engine name to switch to its toggle view.',
-      'cap.engine.hintOne': 'Showing switches for {engine} only. Choose “All engines” for the read-only matrix.',
+      'cap.engine.hintOne': 'Showing switches for {engine} only. Choose “All engines (read-only)” for the read-only matrix.',
       'cap.engine.header': 'Engine',
       'cap.engine.headerState': 'Status',
       'cap.engine.open': 'Switch to the {engine} view',
       'cap.list.label': 'Capability list',
       'cap.list.summary': 'Showing {shown} of {total}',
       'cap.list.meta': '{enabled} engine bindings enabled',
+      'cap.list.metaEngine': 'This engine: {controllable} switchable · {enabled} enabled',
+      'cap.list.metaEngineReadonly': 'This engine: read-only · {enabled} enabled',
       'cap.list.loading': 'Loading capability catalog…',
+      'cap.quick.label': 'Quick filters',
+      'cap.quick.all': 'All ({count})',
+      'cap.quick.conflict': 'Conflicts only ({count})',
+      'cap.quick.changed': 'Changed ({count})',
       'cap.badge.conflict': 'Conflict',
       'cap.badge.variants': 'Variants {count}',
-      'cap.badge.duplicates': 'Duplicates ×{count}',
+      'cap.badge.duplicates': '{count} same-name entries',
       'cap.badge.baseline': 'Baseline',
       'cap.badge.overridden': 'Changed',
       'cap.badge.overriddenCount': '{count} changed',
@@ -437,7 +456,7 @@ window.__ModuleLoader__.load({
       'cap.variant.noBindings': 'No engine bindings recorded.',
       'cap.variant.enginesTitle': 'Engine status',
       'cap.notice.conflict': 'Same-name conflict: these variants differ in content and are controlled independently. Make sure each engine uses the variant you expect.',
-      'cap.notice.duplicate': 'Dedupe: {duplicates} same-name definitions were found; identical ones were merged into {variants} variants.',
+      'cap.notice.merged': 'Merged display: {duplicates} same-name bindings were found; identical ones are merged into {variants} variants.',
       'cap.state.on': 'Enabled',
       'cap.state.off': 'Disabled',
       'cap.state.unsupported': 'Unsupported',
@@ -455,8 +474,11 @@ window.__ModuleLoader__.load({
       'cap.empty.skills.body': 'No skills were found in the current catalog. Refresh to check again.',
       'cap.empty.mcp.title': 'No MCP servers to manage yet',
       'cap.empty.mcp.body': 'No MCP servers were found in the current catalog. Refresh to check again.',
+      'cap.empty.engine.title': 'No {kind} available for {engine}',
+      'cap.empty.engine.body': 'No {kind} in the current catalog is available to {engine}. Switch back to “All engines (read-only)” for the read-only matrix.',
+      'cap.empty.engine.action': 'View all engines',
       'cap.empty.noMatches.title': 'No matching capabilities',
-      'cap.empty.noMatches.body': 'Try another keyword or clear the search.',
+      'cap.empty.noMatches.body': 'Nothing in this kind and engine matches the search or quick filter. Clear the filters to see everything.',
       'cap.error.title': 'Could not load capabilities',
       'cap.error.notFound': 'This capability no longer exists; it may have changed in another window. Refresh and try again.',
       'cap.error.notControllable': 'This switch is read-only or unsupported and cannot be changed here.',
@@ -1159,6 +1181,12 @@ window.__ModuleLoader__.load({
 .skc-engineName { color: var(--dsw-alias-label-primary); font-size: 13px; font-weight: 600; line-height: 19px; overflow-wrap: anywhere; }
 .skc-engineControl { display: inline-flex; align-items: center; gap: 7px; flex: none; min-height: 24px; }
 .skc-switch:disabled { opacity: 0.5; cursor: not-allowed; }
+.skc-capSubbar { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; min-width: 0; }
+.skc-quickTabs { background: transparent; }
+.skc-engineModeNote { display: inline-flex; align-items: center; gap: 5px; margin: 0; padding: 3px 9px; border-radius: 999px; font-size: 12px; line-height: 18px; font-weight: 500; background: color-mix(in srgb, var(--dsw-alias-state-business-primary, var(--dsw-alias-brand-primary)) 10%, transparent); color: var(--dsw-alias-state-business-primary, var(--dsw-alias-brand-primary)); }
+.skc-engineModeNote[data-skc-engine-mode="readonly"] { background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 14%, transparent); color: var(--dsw-alias-state-warn-label, var(--dsw-alias-state-warn-primary)); }
+.skc-detailName:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, var(--dsw-alias-brand-primary)); outline-offset: 2px; border-radius: 4px; }
+.skc-engineRow[aria-busy="true"] { border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary, var(--dsw-alias-brand-primary)) 35%, var(--dsw-alias-border-l2)); }
 @media (max-width: 640px) {
   .skc-capFilters { flex-basis: 100%; justify-content: flex-start; }
   .skc-capFilters .skc-search { flex-basis: 100%; max-width: none; }
@@ -2232,6 +2260,78 @@ window.__ModuleLoader__.load({
       return { variants: variants.length, total, enabled, overridden, controllable };
     }
 
+    function capabilityCellForEngine(variant, engineId) {
+      if (!variant || !engineId || !variant.engines || typeof variant.engines !== 'object') return null;
+      return variant.engines[engineId] || null;
+    }
+
+    // Per-engine group totals: only supported variants count toward enabled/controllable.
+    function capabilityGroupEngineStats(group, engineId) {
+      const variants = group && Array.isArray(group.variants) ? group.variants : [];
+      let supported = 0;
+      let controllable = 0;
+      let enabled = 0;
+      let overridden = 0;
+      for (const variant of variants) {
+        const cell = capabilityCellForEngine(variant, engineId);
+        if (!cell || cell.supported !== true) continue;
+        supported += 1;
+        if (cell.controllable === true) controllable += 1;
+        if (cell.enabled === true) enabled += 1;
+        if (capabilityCellOverridden(cell)) overridden += 1;
+      }
+      return { supported, controllable, enabled, overridden, readonly: supported > 0 && controllable === 0 };
+    }
+
+    function capabilityGroupsForEngine(groups, engineId) {
+      const list = Array.isArray(groups) ? groups : [];
+      if (!engineId || engineId === 'all') return list;
+      return list.filter((group) => capabilityGroupEngineStats(group, engineId).supported > 0);
+    }
+
+    function capabilityGroupOverriddenForEngine(group, engineId) {
+      if (!engineId || engineId === 'all') return capabilityGroupStats(group).overridden;
+      return capabilityGroupEngineStats(group, engineId).overridden;
+    }
+
+    function capabilityQuickCounts(groups, engineId) {
+      const list = capabilityGroupsForEngine(groups, engineId);
+      let conflict = 0;
+      let changed = 0;
+      for (const group of list) {
+        if (!group) continue;
+        if (group.conflict === true) conflict += 1;
+        if (capabilityGroupOverriddenForEngine(group, engineId) > 0) changed += 1;
+      }
+      return { all: list.length, conflict, changed };
+    }
+
+    function filterCapabilityGroupsByQuick(groups, quick, engineId) {
+      const list = capabilityGroupsForEngine(groups, engineId);
+      if (quick === 'conflict') return list.filter((group) => group && group.conflict === true);
+      if (quick === 'changed') return list.filter((group) => capabilityGroupOverriddenForEngine(group, engineId) > 0);
+      return list;
+    }
+
+    // Engine switches can unmount the control that had focus; land on the first
+    // operable switch, or on the detail heading when nothing is switchable.
+    function focusCapabilityDetail(root) {
+      if (!root || typeof root.querySelector !== 'function') return false;
+      let target = null;
+      try {
+        target = root.querySelector('[data-skc-toggle]:not([disabled])') || root.querySelector('[data-skc-detail-title]');
+      } catch (_error) {
+        target = null;
+      }
+      if (!target || typeof target.focus !== 'function') return false;
+      try {
+        target.focus({ preventScroll: true });
+      } catch (_error) {
+        try { target.focus(); } catch (_ignored) { return false; }
+      }
+      return true;
+    }
+
     // Keeps the catalog across view switches and owns every /capabilities request.
     function useCapabilitiesController(t, showToast) {
       const tRef = useRef(t);
@@ -2382,8 +2482,18 @@ window.__ModuleLoader__.load({
       const headBadges = [];
       if (variant.origin) headBadges.push(h(Badge, { key: 'origin' }, capabilityOriginLabel(t, variant.origin)));
       if (isMcp && variant.transport) headBadges.push(h(Badge, { key: 'transport', tone: 'accent' }, String(variant.transport)));
-      if (stats.overridden > 0) headBadges.push(h(Badge, { key: 'changed', tone: 'warn' }, tr(t, 'cap.badge.overriddenCount', { count: stats.overridden })));
-      else headBadges.push(h(Badge, { key: 'baseline', tone: 'quiet' }, t('cap.badge.baseline')));
+      // With a concrete engine chosen, report that engine's cell only.
+      let headSupported = true;
+      let headOverridden = stats.overridden;
+      if (chosen) {
+        const chosenCell = variantEngines[chosen.id];
+        headSupported = Boolean(chosenCell && chosenCell.supported === true);
+        headOverridden = capabilityCellOverridden(chosenCell) ? 1 : 0;
+      }
+      if (!chosen || headSupported) {
+        if (headOverridden > 0) headBadges.push(h(Badge, { key: 'changed', tone: 'warn' }, chosen ? t('cap.badge.overridden') : tr(t, 'cap.badge.overriddenCount', { count: headOverridden })));
+        else headBadges.push(h(Badge, { key: 'baseline', tone: 'quiet' }, t('cap.badge.baseline')));
+      }
 
       const description = isMcp
         ? t('cap.variant.mcpNote')
@@ -2521,7 +2631,7 @@ window.__ModuleLoader__.load({
           h('p', { className: 'skc-capHint' }, tr(t, 'cap.engine.hintOne', { engine: engineTitle })),
           h(
             'div',
-            { className: 'skc-engineRow', 'data-skc-engine': engineInfo.id, 'data-skc-toggle-row': 'true' },
+            { className: 'skc-engineRow', 'data-skc-engine': engineInfo.id, 'data-skc-toggle-row': 'true', 'aria-busy': isPending ? 'true' : undefined },
             h(
               'div',
               { className: 'skc-engineMain' },
@@ -2586,17 +2696,33 @@ window.__ModuleLoader__.load({
       const [query, setQuery] = useState('');
       const [selectedId, setSelectedId] = useState(null);
       const [engineChoice, setEngineChoice] = useState('all');
+      const [quick, setQuick] = useState('all');
       const engines = useMemo(() => capabilityEngines(data), [data]);
       const rawGroups = data ? (kind === 'mcp' ? data.mcp : data.skills) : EMPTY_SKILLS;
       const groups = Array.isArray(rawGroups) ? rawGroups : EMPTY_SKILLS;
-      const filtered = useMemo(() => filterCapabilityGroups(groups, query), [groups, query]);
       const activeEngineId = engineChoice !== 'all' && engines.some((item) => item.id === engineChoice) ? engineChoice : 'all';
       const activeEngine = activeEngineId === 'all' ? null : (engines.find((item) => item.id === activeEngineId) || null);
+      const scopeGroups = useMemo(() => capabilityGroupsForEngine(groups, activeEngineId), [groups, activeEngineId]);
+      const searched = useMemo(() => filterCapabilityGroups(scopeGroups, query), [scopeGroups, query]);
+      const filtered = useMemo(() => filterCapabilityGroupsByQuick(searched, quick, activeEngineId), [searched, quick, activeEngineId]);
+      const quickCounts = useMemo(() => capabilityQuickCounts(scopeGroups, activeEngineId), [scopeGroups, activeEngineId]);
+      const kindCounts = useMemo(() => ({
+        skill: capabilityGroupsForEngine(data && data.skills, activeEngineId).length,
+        mcp: capabilityGroupsForEngine(data && data.mcp, activeEngineId).length,
+      }), [data, activeEngineId]);
       const selectedGroup = useMemo(() => {
         if (filtered.length === 0) return null;
         const found = filtered.find((item) => item && item.id === selectedId);
         return found || filtered[0] || null;
       }, [filtered, selectedId]);
+
+      const detailRef = useRef(null);
+      const previousEngineRef = useRef(activeEngineId);
+      useEffect(() => {
+        if (previousEngineRef.current === activeEngineId) return;
+        previousEngineRef.current = activeEngineId;
+        focusCapabilityDetail(detailRef.current);
+      }, [activeEngineId]);
 
       const clearActionError = () => { if (typeof ctrl.clearActionError === 'function') ctrl.clearActionError(); };
       const pickKind = (next) => {
@@ -2607,6 +2733,8 @@ window.__ModuleLoader__.load({
       };
       const pickGroup = (id) => { setSelectedId(id); clearActionError(); };
       const pickEngine = (id) => { setEngineChoice(id); clearActionError(); };
+      const pickQuick = (next) => { setQuick(next); clearActionError(); };
+      const clearFilters = () => { setQuery(''); setQuick('all'); clearActionError(); };
       const handleRefresh = () => {
         if (ctrl.refreshing) return;
         if (data) { if (typeof ctrl.refresh === 'function') ctrl.refresh(); }
@@ -2672,11 +2800,11 @@ window.__ModuleLoader__.load({
           );
         }
       } else {
-        const skillCount = Array.isArray(data.skills) ? data.skills.length : 0;
-        const mcpCount = Array.isArray(data.mcp) ? data.mcp.length : 0;
+        const engineDisplayName = activeEngine ? activeEngine.name : activeEngineId;
+        const kindDisplayName = t('cap.kind.' + kind);
         const kindTabs = [
-          { id: 'skill', label: t('cap.kind.skill'), count: skillCount },
-          { id: 'mcp', label: t('cap.kind.mcp'), count: mcpCount },
+          { id: 'skill', label: t('cap.kind.skill'), count: kindCounts.skill },
+          { id: 'mcp', label: t('cap.kind.mcp'), count: kindCounts.mcp },
         ];
         const toolbar = h(
           'div',
@@ -2740,29 +2868,83 @@ window.__ModuleLoader__.load({
           ),
         );
 
+        const quickChips = [
+          { id: 'all', label: tr(t, 'cap.quick.all', { count: quickCounts.all }) },
+          { id: 'conflict', label: tr(t, 'cap.quick.conflict', { count: quickCounts.conflict }) },
+          { id: 'changed', label: tr(t, 'cap.quick.changed', { count: quickCounts.changed }) },
+        ];
+        const subbar = h(
+          'div',
+          { className: 'skc-capSubbar' },
+          h(
+            'div',
+            { className: 'skc-tabs skc-quickTabs', role: 'group', 'aria-label': t('cap.quick.label') },
+            quickChips.map((chip) => h(
+              'button',
+              {
+                key: chip.id,
+                type: 'button',
+                className: 'skc-tab',
+                'aria-pressed': quick === chip.id ? 'true' : 'false',
+                'data-skc-quick': chip.id,
+                onClick: () => pickQuick(chip.id),
+              },
+              h('span', null, chip.label),
+            )),
+          ),
+          h(
+            'p',
+            {
+              className: 'skc-engineModeNote',
+              'data-skc-engine-mode': activeEngineId === 'all' ? 'readonly' : 'editable',
+              'data-skc-engine-note': 'true',
+            },
+            activeEngineId === 'all'
+              ? t('cap.engine.modeAll')
+              : tr(t, 'cap.engine.modeOne', { engine: engineDisplayName }),
+          ),
+        );
+
         let listBody;
-        if (filtered.length === 0) {
-          const noGroups = groups.length === 0;
-          const emptyTitle = noGroups ? t(kind === 'mcp' ? 'cap.empty.mcp.title' : 'cap.empty.skills.title') : t('cap.empty.noMatches.title');
-          const emptyBody = noGroups ? t(kind === 'mcp' ? 'cap.empty.mcp.body' : 'cap.empty.skills.body') : t('cap.empty.noMatches.body');
+        if (groups.length === 0) {
           listBody = h(
             'div',
-            { className: 'skc-listEmpty' },
-            h('span', { className: 'skc-listEmptyIcon' }, h(Icon, { name: noGroups ? (kind === 'mcp' ? 'sliders' : 'spark') : 'search', size: 18 })),
-            h('p', { className: 'skc-listEmptyTitle' }, emptyTitle),
-            h('p', { className: 'skc-listEmptyBody' }, emptyBody),
-            !noGroups && query
-              ? h('div', { style: { marginTop: '10px' } }, h('button', { type: 'button', className: 'skc-inlineLink', onClick: () => { setQuery(''); clearActionError(); } }, t('action.clearFilters')))
+            { className: 'skc-listEmpty', 'data-skc-empty': 'none' },
+            h('span', { className: 'skc-listEmptyIcon' }, h(Icon, { name: kind === 'mcp' ? 'sliders' : 'spark', size: 18 })),
+            h('p', { className: 'skc-listEmptyTitle' }, t(kind === 'mcp' ? 'cap.empty.mcp.title' : 'cap.empty.skills.title')),
+            h('p', { className: 'skc-listEmptyBody' }, t(kind === 'mcp' ? 'cap.empty.mcp.body' : 'cap.empty.skills.body')),
+          );
+        } else if (scopeGroups.length === 0) {
+          const engineEmptyVars = { engine: engineDisplayName, kind: kindDisplayName };
+          listBody = h(
+            'div',
+            { className: 'skc-listEmpty', 'data-skc-empty': 'engine' },
+            h('span', { className: 'skc-listEmptyIcon' }, h(Icon, { name: 'lock', size: 18 })),
+            h('p', { className: 'skc-listEmptyTitle' }, tr(t, 'cap.empty.engine.title', engineEmptyVars)),
+            h('p', { className: 'skc-listEmptyBody' }, tr(t, 'cap.empty.engine.body', engineEmptyVars)),
+            h('div', { style: { marginTop: '10px' } }, h('button', { type: 'button', className: 'skc-inlineLink', onClick: () => pickEngine('all') }, t('cap.empty.engine.action'))),
+          );
+        } else if (filtered.length === 0) {
+          listBody = h(
+            'div',
+            { className: 'skc-listEmpty', 'data-skc-empty': 'noMatches' },
+            h('span', { className: 'skc-listEmptyIcon' }, h(Icon, { name: 'search', size: 18 })),
+            h('p', { className: 'skc-listEmptyTitle' }, t('cap.empty.noMatches.title')),
+            h('p', { className: 'skc-listEmptyBody' }, t('cap.empty.noMatches.body')),
+            query || quick !== 'all'
+              ? h('div', { style: { marginTop: '10px' } }, h('button', { type: 'button', className: 'skc-inlineLink', onClick: clearFilters }, t('action.clearFilters')))
               : null,
           );
         } else {
           listBody = h(
             'ul',
-            { className: 'skc-list', 'aria-label': t('cap.list.label') },
+            { ref: props.listRef, className: 'skc-list', 'aria-label': t('cap.list.label') },
             filtered.map((group) => {
               const selected = Boolean(selectedGroup && group && selectedGroup.id === group.id);
               const variants = Array.isArray(group.variants) ? group.variants.filter(Boolean) : [];
               const stats = capabilityGroupStats(group);
+              const engineStats = activeEngineId === 'all' ? null : capabilityGroupEngineStats(group, activeEngineId);
+              const overriddenCount = engineStats ? engineStats.overridden : stats.overridden;
               const duplicates = typeof group.duplicateCount === 'number' ? group.duplicateCount : variants.length;
               let desc = '';
               if (kind === 'mcp') {
@@ -2778,8 +2960,13 @@ window.__ModuleLoader__.load({
               if (group.conflict === true) badges.push(h(Badge, { key: 'conflict', tone: 'danger' }, t('cap.badge.conflict')));
               if (variants.length > 1) badges.push(h(Badge, { key: 'variants' }, tr(t, 'cap.badge.variants', { count: variants.length })));
               if (duplicates > 1) badges.push(h(Badge, { key: 'duplicates', tone: 'quiet' }, tr(t, 'cap.badge.duplicates', { count: duplicates })));
-              if (stats.overridden > 0) badges.push(h(Badge, { key: 'changed', tone: 'warn' }, tr(t, 'cap.badge.overriddenCount', { count: stats.overridden })));
+              if (overriddenCount > 0) badges.push(h(Badge, { key: 'changed', tone: 'warn' }, tr(t, 'cap.badge.overriddenCount', { count: overriddenCount })));
               else badges.push(h(Badge, { key: 'baseline', tone: 'quiet' }, t('cap.badge.baseline')));
+              const metaText = engineStats
+                ? (engineStats.controllable > 0
+                  ? tr(t, 'cap.list.metaEngine', { controllable: engineStats.controllable, enabled: engineStats.enabled })
+                  : tr(t, 'cap.list.metaEngineReadonly', { enabled: engineStats.enabled }))
+                : tr(t, 'cap.list.meta', { enabled: stats.enabled });
               return h(
                 'li',
                 { key: group.id || group.name },
@@ -2798,7 +2985,7 @@ window.__ModuleLoader__.load({
                     { className: 'skc-itemMain' },
                     h('span', { className: 'skc-itemTop' }, h('span', { className: 'skc-itemName' }, group.name || t('source.unknown')), badges),
                     h('span', { className: classNames('skc-itemDesc', !desc && 'skc-itemDesc--empty') }, desc || '—'),
-                    h('span', { className: 'skc-itemMeta' }, h('span', { className: 'skc-dot' }), h('span', { className: 'skc-itemMetaText' }, tr(t, 'cap.list.meta', { enabled: stats.enabled }))),
+                    h('span', { className: 'skc-itemMeta' }, h('span', { className: 'skc-dot' }), h('span', { className: 'skc-itemMetaText' }, metaText)),
                   ),
                 ),
               );
@@ -2809,7 +2996,7 @@ window.__ModuleLoader__.load({
         const listPanel = h(
           'aside',
           { className: 'skc-listPanel', 'aria-label': t('cap.list.label') },
-          h('div', { className: 'skc-listHead' }, h('span', null, tr(t, 'cap.list.summary', { shown: filtered.length, total: groups.length }))),
+          h('div', { className: 'skc-listHead' }, h('span', null, tr(t, 'cap.list.summary', { shown: filtered.length, total: scopeGroups.length }))),
           listBody,
         );
 
@@ -2817,34 +3004,36 @@ window.__ModuleLoader__.load({
         if (!selectedGroup) {
           detailPanel = h(
             'section',
-            { className: 'skc-detailPanel', 'aria-label': t('cap.title') },
+            { ref: detailRef, className: 'skc-detailPanel', 'aria-label': t('cap.title') },
             h(
               'div',
               { className: 'skc-welcome' },
               h('span', { className: 'skc-welcomeArt' }, h(Icon, { name: 'sliders', size: 32 })),
-              h('h2', { className: 'skc-welcomeTitle' }, t('cap.welcome.title')),
+              h('h2', { className: 'skc-welcomeTitle', tabIndex: -1, 'data-skc-detail-title': 'true' }, t('cap.welcome.title')),
               h('p', { className: 'skc-welcomeBody' }, t('cap.welcome.body')),
             ),
           );
         } else {
           const variantList = Array.isArray(selectedGroup.variants) ? selectedGroup.variants.filter(Boolean) : [];
           const stats = capabilityGroupStats(selectedGroup);
+          const headerOverridden = activeEngineId === 'all' ? stats.overridden : capabilityGroupEngineStats(selectedGroup, activeEngineId).overridden;
           const duplicates = typeof selectedGroup.duplicateCount === 'number' ? selectedGroup.duplicateCount : variantList.length;
           const groupBadges = [];
           groupBadges.push(h(Badge, { key: 'kind', tone: 'accent' }, t('cap.kind.' + kind)));
           if (selectedGroup.conflict === true) groupBadges.push(h(Badge, { key: 'conflict', tone: 'danger' }, t('cap.badge.conflict')));
           if (variantList.length > 1) groupBadges.push(h(Badge, { key: 'variants' }, tr(t, 'cap.badge.variants', { count: variantList.length })));
           if (duplicates > 1) groupBadges.push(h(Badge, { key: 'duplicates', tone: 'quiet' }, tr(t, 'cap.badge.duplicates', { count: duplicates })));
-          if (stats.overridden > 0) groupBadges.push(h(Badge, { key: 'changed', tone: 'warn' }, tr(t, 'cap.badge.overriddenCount', { count: stats.overridden })));
+          if (headerOverridden > 0) groupBadges.push(h(Badge, { key: 'changed', tone: 'warn' }, tr(t, 'cap.badge.overriddenCount', { count: headerOverridden })));
           else groupBadges.push(h(Badge, { key: 'baseline', tone: 'quiet' }, t('cap.badge.baseline')));
 
           const notices = [];
           if (selectedGroup.conflict === true) notices.push(h(Notice, { key: 'conflict', tone: 'warn' }, t('cap.notice.conflict')));
-          if (duplicates > 1) notices.push(h(Notice, { key: 'duplicate' }, tr(t, 'cap.notice.duplicate', { duplicates, variants: variantList.length })));
+          // Only mention merged display when bindings outnumber distinct variants.
+          if (variantList.length > 0 && duplicates > variantList.length) notices.push(h(Notice, { key: 'merged' }, tr(t, 'cap.notice.merged', { duplicates, variants: variantList.length })));
 
           detailPanel = h(
             'section',
-            { className: 'skc-detailPanel', 'aria-label': selectedGroup.name || t('cap.title'), 'data-skc-group-detail': selectedGroup.id || '' },
+            { ref: detailRef, className: 'skc-detailPanel', 'aria-label': selectedGroup.name || t('cap.title'), 'data-skc-group-detail': selectedGroup.id || '' },
             h(
               'div',
               { className: 'skc-detailBody' },
@@ -2854,7 +3043,7 @@ window.__ModuleLoader__.load({
                 h(
                   'div',
                   { className: 'skc-detailTitleGroup' },
-                  h('h2', { className: 'skc-detailName' }, selectedGroup.name || t('source.unknown')),
+                  h('h2', { className: 'skc-detailName', tabIndex: -1, 'data-skc-detail-title': 'true' }, selectedGroup.name || t('source.unknown')),
                   h('div', { className: 'skc-detailBadges' }, groupBadges),
                 ),
               ),
@@ -2884,6 +3073,7 @@ window.__ModuleLoader__.load({
           React.Fragment,
           null,
           toolbar,
+          subbar,
           ctrl.actionError
             ? h(Notice, { tone: 'error' }, tr(t, 'cap.actionError', { message: (ctrl.actionError && ctrl.actionError.message) || '' }))
             : null,
@@ -2932,6 +3122,10 @@ window.__ModuleLoader__.load({
       const draftSeqRef = useRef(0);
       const hasStateRef = useRef(false);
       const [view, setView] = useState('library');
+      const [capabilitiesOpened, setCapabilitiesOpened] = useState(false);
+      const pageRef = useRef(null);
+      const capabilityListRef = useRef(null);
+      const viewScrollRef = useRef({ library: 0, capabilities: 0, list: 0 });
 
       const openModal = useCallback((next) => {
         const active = document.activeElement;
@@ -2963,9 +3157,28 @@ window.__ModuleLoader__.load({
       const ensureCapabilities = capabilityState.ensure;
       const switchView = useCallback((next) => {
         if (next !== 'library' && next !== 'capabilities') return;
+        if (next === view) return;
+        if (pageRef.current) viewScrollRef.current[view] = pageRef.current.scrollTop || 0;
+        if (view === 'capabilities' && capabilityListRef.current) viewScrollRef.current.list = capabilityListRef.current.scrollTop || 0;
+        if (next === 'capabilities') {
+          setCapabilitiesOpened(true);
+          ensureCapabilities();
+        }
         setView(next);
-        if (next === 'capabilities') ensureCapabilities();
-      }, [ensureCapabilities]);
+      }, [ensureCapabilities, view]);
+
+      useEffect(() => {
+        const page = pageRef.current;
+        if (page) {
+          const target = viewScrollRef.current[view] || 0;
+          if (page.scrollTop !== target) page.scrollTop = target;
+        }
+        const list = view === 'capabilities' ? capabilityListRef.current : null;
+        if (list) {
+          const listTarget = viewScrollRef.current.list || 0;
+          if (list.scrollTop !== listTarget) list.scrollTop = listTarget;
+        }
+      }, [view, capabilitiesOpened]);
 
       const refreshState = useCallback(async (options) => {
         const opts = options || {};
@@ -3619,7 +3832,7 @@ window.__ModuleLoader__.load({
 
       return h(
         'section',
-        { className: 'skc-page', 'aria-labelledby': view === 'capabilities' ? 'skc-cap-title' : 'skc-title' },
+        { ref: pageRef, className: 'skc-page', 'aria-labelledby': view === 'capabilities' ? 'skc-cap-title' : 'skc-title' },
         h('style', { 'data-skc-style': 'true' }, CSS_TEXT),
         h(
           'div',
@@ -3628,14 +3841,16 @@ window.__ModuleLoader__.load({
           // The library stays mounted while hidden so unsaved editor state and
           // draft backups survive view switches; only its save shortcut pauses.
           h('div', { className: 'skc-view', hidden: view !== 'library', 'data-skc-view': 'library' }, header, content),
-          view === 'capabilities'
-            ? h('div', { className: 'skc-view', 'data-skc-view': 'capabilities' }, h(CapabilitiesPanel, { t, controller: capabilityState }))
+          // Capabilities mount on first use and then stay alive the same way,
+          // keeping filters, selection, and scroll while the view is hidden.
+          capabilitiesOpened
+            ? h('div', { className: 'skc-view', hidden: view !== 'capabilities', 'data-skc-view': 'capabilities' }, h(CapabilitiesPanel, { t, controller: capabilityState, listRef: capabilityListRef }))
             : null,
         ),
         toast
           ? h(
               'div',
-              { className: classNames('skc-toast', toast.tone === 'error' && 'skc-toast--error'), role: toast.tone === 'error' ? 'alert' : 'status', 'aria-live': toast.tone === 'error' ? 'assertive' : 'polite' },
+              { className: classNames('skc-toast', toast.tone === 'error' && 'skc-toast--error'), role: toast.tone === 'error' ? 'alert' : 'status', 'aria-live': toast.tone === 'error' ? 'assertive' : 'polite', 'aria-atomic': 'true' },
               h('span', { className: 'skc-toastIcon' }, h(Icon, { name: toast.tone === 'error' ? 'alert' : toast.tone === 'success' ? 'check' : 'info', size: 15 })),
               h('span', null, toast.message),
             )
@@ -3701,6 +3916,11 @@ window.__ModuleLoader__.load({
         filterCapabilityGroups,
         capabilityVariantStats,
         capabilityGroupStats,
+        capabilityGroupEngineStats,
+        capabilityGroupsForEngine,
+        capabilityQuickCounts,
+        filterCapabilityGroupsByQuick,
+        focusCapabilityDetail,
         buildToggleRequest,
         useCapabilitiesController,
         CapabilitiesPanel,
