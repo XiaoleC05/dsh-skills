@@ -151,6 +151,79 @@ window.__ModuleLoader__.load({
       'import.status.failed': '失败',
       'import.doneSummary': '完成：写入 {written} 个，跳过或失败 {other} 个。',
       'import.completed': '导入完成',
+      'view.label': '控制台视图',
+      'view.library': '技能库',
+      'view.capabilities': '统一能力',
+      'cap.title': '统一能力',
+      'cap.subtitle': '管理技能与 MCP 在各引擎中的启用状态。改动只保存开关策略，不会修改来源文件、凭据或环境变量。',
+      'cap.baseline': '基线说明：首次读取会保留每个引擎当前生效的集合作为基线。只有你改动的开关会被保存；把开关恢复为基线值后，改动记录会自动清除。',
+      'cap.refresh': '刷新能力',
+      'cap.kind.label': '能力类型',
+      'cap.kind.skill': '技能',
+      'cap.kind.mcp': 'MCP',
+      'cap.search.placeholder': '搜索名称、描述、路径或绑定…',
+      'cap.search.label': '搜索能力',
+      'cap.engine.label': '引擎视图',
+      'cap.engine.all': '全部引擎',
+      'cap.engine.hintAll': '只读矩阵：点击引擎名称可切到该引擎的开关视图。',
+      'cap.engine.hintOne': '仅显示 {engine} 的开关。切到“全部引擎”可查看只读矩阵。',
+      'cap.engine.header': '引擎',
+      'cap.engine.headerState': '状态',
+      'cap.engine.open': '切到 {engine} 视图',
+      'cap.list.label': '能力列表',
+      'cap.list.summary': '显示 {shown} / {total}',
+      'cap.list.meta': '已开启 {enabled} 个引擎绑定',
+      'cap.list.loading': '正在加载能力目录…',
+      'cap.badge.conflict': '冲突',
+      'cap.badge.variants': '变体 {count}',
+      'cap.badge.duplicates': '重复 ×{count}',
+      'cap.badge.baseline': '基线',
+      'cap.badge.overridden': '已改',
+      'cap.badge.overriddenCount': '已改 {count} 处',
+      'cap.badge.readonly': '只读',
+      'cap.variant.title': '变体 {index}',
+      'cap.variant.hash': '内容哈希',
+      'cap.variant.fingerprint': '指纹',
+      'cap.variant.description': '描述',
+      'cap.variant.noDescription': '（没有描述）',
+      'cap.variant.mcpNote': 'MCP 变体不含描述，用传输方式和指纹区分。',
+      'cap.variant.bindings': '绑定',
+      'cap.variant.noBindings': '没有引擎绑定记录。',
+      'cap.variant.enginesTitle': '引擎状态',
+      'cap.notice.conflict': '同名冲突：这些变体的内容不同，各自独立控制。请确认每个引擎要使用哪一个变体。',
+      'cap.notice.duplicate': '同名去重：共发现 {duplicates} 处同名定义，内容一致的已合并为 {variants} 个变体。',
+      'cap.state.on': '已开启',
+      'cap.state.off': '已关闭',
+      'cap.state.unsupported': '不支持',
+      'cap.state.unknown': '状态未知',
+      'cap.state.pending': '保存中…',
+      'cap.switch.label': '{name} 在 {engine} 上的开关',
+      'cap.reason.label': '原因：{reason}',
+      'cap.reason.unsupported': '该引擎不支持此能力，无法开启。',
+      'cap.reason.readonly': '该能力由引擎或来源固定管理，此处不可切换。',
+      'cap.reason.nativeDiscovery': '该引擎会自行发现这个原生项，当前版本无法从控制台开启或关闭它。',
+      'cap.reason.unknown': '没有这个引擎的状态信息。',
+      'cap.welcome.title': '选择一个能力查看各引擎状态',
+      'cap.welcome.body': '左侧按名称列出技能或 MCP。选择后可以查看每个变体的绑定、基线、当前状态与改动；在具体引擎视图中切换开关，或从只读矩阵点进某个引擎。',
+      'cap.empty.skills.title': '还没有可管理的技能',
+      'cap.empty.skills.body': '当前目录里没有发现技能。刷新后再试。',
+      'cap.empty.mcp.title': '还没有可管理的 MCP 服务',
+      'cap.empty.mcp.body': '当前目录里没有发现 MCP 服务。刷新后再试。',
+      'cap.empty.noMatches.title': '没有匹配的能力',
+      'cap.empty.noMatches.body': '换个关键词，或清除搜索。',
+      'cap.error.title': '无法加载能力目录',
+      'cap.error.notFound': '这个能力已不存在，可能已被其他窗口更新。请刷新后重试。',
+      'cap.error.notControllable': '这个开关不可控或不受支持，不能在这里修改。',
+      'cap.actionError': '切换失败，已保留原状态：{message}',
+      'cap.toast.toggled': '已更新「{name}」在 {engine} 上的状态：{status}',
+      'cap.toast.refreshed': '能力目录已刷新',
+      'cap.origin.dsh': 'DeepSeek Harness',
+      'cap.origin.external': '外部',
+      'cap.origin.native': '原生',
+      'cap.origin.builtin': '内置',
+      'cap.origin.registry': '注册表',
+      'cap.origin.workspace': '工作区',
+      'cap.origin.user': '用户',
       'error.network': '无法连接本地 DSH 服务。请确认 DSH 仍在运行，然后重试。',
       'error.forbidden': '当前会话没有权限执行此操作。',
       'error.not_found': '技能已不存在，可能已被其他窗口删除。',
@@ -324,6 +397,79 @@ window.__ModuleLoader__.load({
       'import.status.failed': 'Failed',
       'import.doneSummary': 'Done: {written} written, {other} skipped or failed.',
       'import.completed': 'Import complete',
+      'view.label': 'Console views',
+      'view.library': 'Skills',
+      'view.capabilities': 'Unified capabilities',
+      'cap.title': 'Unified capabilities',
+      'cap.subtitle': 'Manage which skills and MCP servers are enabled in each engine. Changes only store toggle policy; source files, credentials, and environment variables are never modified.',
+      'cap.baseline': 'Baseline: the first read keeps each engine’s currently effective set as its baseline. Only switches you change are stored; returning a switch to its baseline value clears the override.',
+      'cap.refresh': 'Refresh capabilities',
+      'cap.kind.label': 'Capability kind',
+      'cap.kind.skill': 'Skills',
+      'cap.kind.mcp': 'MCP',
+      'cap.search.placeholder': 'Search name, description, path, or binding…',
+      'cap.search.label': 'Search capabilities',
+      'cap.engine.label': 'Engine view',
+      'cap.engine.all': 'All engines',
+      'cap.engine.hintAll': 'Read-only matrix: select an engine name to switch to its toggle view.',
+      'cap.engine.hintOne': 'Showing switches for {engine} only. Choose “All engines” for the read-only matrix.',
+      'cap.engine.header': 'Engine',
+      'cap.engine.headerState': 'Status',
+      'cap.engine.open': 'Switch to the {engine} view',
+      'cap.list.label': 'Capability list',
+      'cap.list.summary': 'Showing {shown} of {total}',
+      'cap.list.meta': '{enabled} engine bindings enabled',
+      'cap.list.loading': 'Loading capability catalog…',
+      'cap.badge.conflict': 'Conflict',
+      'cap.badge.variants': 'Variants {count}',
+      'cap.badge.duplicates': 'Duplicates ×{count}',
+      'cap.badge.baseline': 'Baseline',
+      'cap.badge.overridden': 'Changed',
+      'cap.badge.overriddenCount': '{count} changed',
+      'cap.badge.readonly': 'Read-only',
+      'cap.variant.title': 'Variant {index}',
+      'cap.variant.hash': 'Content hash',
+      'cap.variant.fingerprint': 'Fingerprint',
+      'cap.variant.description': 'Description',
+      'cap.variant.noDescription': '(No description)',
+      'cap.variant.mcpNote': 'MCP variants have no description; transport and fingerprint identify them.',
+      'cap.variant.bindings': 'Bindings',
+      'cap.variant.noBindings': 'No engine bindings recorded.',
+      'cap.variant.enginesTitle': 'Engine status',
+      'cap.notice.conflict': 'Same-name conflict: these variants differ in content and are controlled independently. Make sure each engine uses the variant you expect.',
+      'cap.notice.duplicate': 'Dedupe: {duplicates} same-name definitions were found; identical ones were merged into {variants} variants.',
+      'cap.state.on': 'Enabled',
+      'cap.state.off': 'Disabled',
+      'cap.state.unsupported': 'Unsupported',
+      'cap.state.unknown': 'Unknown',
+      'cap.state.pending': 'Saving…',
+      'cap.switch.label': 'Switch for {name} on {engine}',
+      'cap.reason.label': 'Reason: {reason}',
+      'cap.reason.unsupported': 'This engine does not support this capability, so it cannot be enabled.',
+      'cap.reason.readonly': 'This capability is fixed by the engine or its source and cannot be toggled here.',
+      'cap.reason.nativeDiscovery': 'This engine discovers this native item by itself; this version cannot turn it on or off from the console.',
+      'cap.reason.unknown': 'No status is available for this engine.',
+      'cap.welcome.title': 'Pick a capability to inspect engine status',
+      'cap.welcome.body': 'The left list groups skills or MCP servers by name. Select one to see each variant’s bindings, baseline, current state, and changes; toggle in a specific engine view or jump to an engine from the read-only matrix.',
+      'cap.empty.skills.title': 'No skills to manage yet',
+      'cap.empty.skills.body': 'No skills were found in the current catalog. Refresh to check again.',
+      'cap.empty.mcp.title': 'No MCP servers to manage yet',
+      'cap.empty.mcp.body': 'No MCP servers were found in the current catalog. Refresh to check again.',
+      'cap.empty.noMatches.title': 'No matching capabilities',
+      'cap.empty.noMatches.body': 'Try another keyword or clear the search.',
+      'cap.error.title': 'Could not load capabilities',
+      'cap.error.notFound': 'This capability no longer exists; it may have changed in another window. Refresh and try again.',
+      'cap.error.notControllable': 'This switch is read-only or unsupported and cannot be changed here.',
+      'cap.actionError': 'Toggle failed; the previous state was kept: {message}',
+      'cap.toast.toggled': 'Updated “{name}” on {engine}: {status}',
+      'cap.toast.refreshed': 'Capabilities refreshed',
+      'cap.origin.dsh': 'DeepSeek Harness',
+      'cap.origin.external': 'External',
+      'cap.origin.native': 'Native',
+      'cap.origin.builtin': 'Built-in',
+      'cap.origin.registry': 'Registry',
+      'cap.origin.workspace': 'Workspace',
+      'cap.origin.user': 'User',
       'error.network': 'Could not reach the local DSH service. Make sure DSH is still running, then retry.',
       'error.forbidden': 'This session does not have permission for that action.',
       'error.not_found': 'The skill no longer exists; it may have been deleted in another window.',
@@ -566,6 +712,8 @@ window.__ModuleLoader__.load({
           return h('svg', base, h('path', { d: 'm9 5.5 6.5 6.5L9 18.5' }));
         case 'spark':
           return h('svg', Object.assign({}, base, { fill: 'currentColor', stroke: 'none' }), h('path', { d: 'M12 2.8c.9 4.6 3.2 7.1 8 8.2-4.8 1-7.1 3.5-8 8.2-.9-4.7-3.2-7.2-8-8.2 4.8-1.1 7.1-3.6 8-8.2Z' }));
+        case 'sliders':
+          return h('svg', base, h('path', { d: 'M4 7h10M18 7h2M4 17h2M10 17h10' }), h('circle', { cx: 16, cy: 7, r: 2 }), h('circle', { cx: 8, cy: 17, r: 2 }));
         case 'external':
           return h('svg', base, h('path', { d: 'M13.5 5H19v5.5M19 5l-8.3 8.3' }), h('path', { d: 'M11 6H6.2c-.7 0-1.2.5-1.2 1.2v10.6c0 .7.5 1.2 1.2 1.2h10.6c.7 0 1.2-.5 1.2-1.2V13' }));
         default:
@@ -964,6 +1112,63 @@ window.__ModuleLoader__.load({
 }
 @media (prefers-reduced-motion: reduce) {
   .skc-skeleton, .skc-spinner, .skc-toast { animation: none; }
+}
+.skc-viewNav { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+.skc-view[hidden] { display: none; }
+.skc-capBody { display: flex; flex-direction: column; gap: 12px; min-width: 0; margin-top: 16px; }
+.skc-capBody .skc-toolbar { margin: 0; }
+.skc-capBody .skc-loadingPage { margin-top: 0; }
+.skc-capFilters { display: flex; flex: 1 1 360px; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 10px; min-width: 0; }
+.skc-capFilters .skc-search { flex: 1 1 190px; max-width: 280px; }
+.skc-enginePick { display: inline-flex; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.skc-enginePickLabel { flex: none; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; white-space: nowrap; }
+.skc-select { height: 36px; min-width: 120px; max-width: 220px; padding: 0 10px; border: 1px solid var(--dsw-alias-border-l3); border-radius: var(--dsw-radius-md, 10px); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 20px; outline: none; cursor: pointer; transition: border-color 120ms ease, box-shadow 120ms ease; }
+.skc-select:focus-visible { border-color: var(--dsw-alias-state-business-primary, var(--dsw-alias-brand-primary)); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-business-primary, var(--dsw-alias-brand-primary)) 14%, transparent); }
+.skc-select:disabled { opacity: 0.5; cursor: not-allowed; }
+.skc-itemIcon--cap { border-color: transparent; background: color-mix(in srgb, var(--dsw-alias-state-business-primary, var(--dsw-alias-brand-primary)) 11%, transparent); color: var(--dsw-alias-state-business-primary, var(--dsw-alias-brand-primary)); }
+.skc-capMuted { color: var(--dsw-alias-label-tertiary); font-style: italic; }
+.skc-capNotices { display: flex; flex-direction: column; gap: 8px; }
+.skc-capVariants { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.skc-variant { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 14px 15px 15px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 12px; background: var(--dsw-alias-bg-base); }
+.skc-variantHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
+.skc-variantTitleWrap { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.skc-variantTitle { margin: 0; color: var(--dsw-alias-label-primary); font-size: 14px; font-weight: 600; line-height: 21px; }
+.skc-variantHash { color: var(--dsw-alias-label-tertiary); }
+.skc-variantHead .skc-detailBadges { margin-top: 0; justify-content: flex-end; }
+.skc-capSection { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.skc-capSection > .skc-sectionLabel { margin: 0; }
+.skc-bindingList { display: flex; flex-direction: column; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.skc-bindingItem { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; min-width: 0; padding: 6px 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-layer-1); }
+.skc-bindingPath { flex: 1 1 180px; min-width: 0; color: var(--dsw-alias-label-secondary); }
+.skc-capHint { margin: 0; color: var(--dsw-alias-label-tertiary); font-size: 12px; line-height: 18px; }
+.skc-capMatrixWrap { max-width: 100%; overflow-x: auto; border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; background: var(--dsw-alias-bg-layer-1); }
+.skc-capMatrix { width: 100%; min-width: 320px; border-collapse: collapse; }
+.skc-capMatrix th { padding: 7px 10px; border-bottom: 1px solid var(--dsw-alias-border-l1); color: var(--dsw-alias-label-tertiary); font-size: 11px; font-weight: 500; line-height: 16px; text-align: left; white-space: nowrap; }
+.skc-capMatrix td { padding: 8px 10px; border-top: 1px solid var(--dsw-alias-border-l1); vertical-align: top; text-align: left; }
+.skc-capMatrix tbody tr:first-child td { border-top: 0; }
+.skc-engineLink { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; padding: 2px 4px 2px 0; border: 0; border-radius: 5px; background: transparent; color: var(--dsw-alias-state-business-primary, var(--dsw-alias-brand-primary)); font: inherit; font-size: 12px; font-weight: 500; line-height: 18px; text-align: left; cursor: pointer; }
+.skc-engineLink > span { min-width: 0; overflow-wrap: anywhere; }
+.skc-engineLink:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, var(--dsw-alias-brand-primary)); outline-offset: 2px; }
+@media (hover: hover) { .skc-engineLink:hover { text-decoration: underline; text-underline-offset: 2px; } }
+.skc-matrixState { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; }
+.skc-cellNote { margin: 3px 0 0; color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 17px; overflow-wrap: anywhere; }
+.skc-cellReason { color: var(--dsw-alias-label-secondary); }
+.skc-engineRow { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 10px; background: var(--dsw-alias-bg-layer-1); }
+.skc-engineMain { flex: 1 1 220px; min-width: 0; }
+.skc-engineTitleRow { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px; min-width: 0; }
+.skc-engineName { color: var(--dsw-alias-label-primary); font-size: 13px; font-weight: 600; line-height: 19px; overflow-wrap: anywhere; }
+.skc-engineControl { display: inline-flex; align-items: center; gap: 7px; flex: none; min-height: 24px; }
+.skc-switch:disabled { opacity: 0.5; cursor: not-allowed; }
+@media (max-width: 640px) {
+  .skc-capFilters { flex-basis: 100%; justify-content: flex-start; }
+  .skc-capFilters .skc-search { flex-basis: 100%; max-width: none; }
+  .skc-enginePick { flex: 1 1 100%; }
+  .skc-select { flex: 1 1 auto; width: 100%; max-width: none; min-width: 0; }
+  .skc-variantHead .skc-detailBadges { justify-content: flex-start; }
+  .skc-engineControl { margin-left: auto; }
+}
+@media (pointer: coarse) {
+  .skc-select { font-size: 16px; }
 }
 `;
 
@@ -1856,6 +2061,844 @@ window.__ModuleLoader__.load({
       );
     }
 
+    // ---------- Capability catalog helpers ----------
+    const CAP_REASON_KEYS = {
+      unsupported: 'cap.reason.unsupported',
+      not_controllable: 'cap.reason.readonly',
+      'native-discovery': 'cap.reason.nativeDiscovery',
+    };
+
+    const CAP_ORIGIN_KEYS = {
+      dsh: 'cap.origin.dsh',
+      external: 'cap.origin.external',
+      native: 'cap.origin.native',
+      builtin: 'cap.origin.builtin',
+      bundled: 'cap.origin.builtin',
+      registry: 'cap.origin.registry',
+      workspace: 'cap.origin.workspace',
+      project: 'cap.origin.workspace',
+      user: 'cap.origin.user',
+    };
+
+    const EMPTY_PENDING = {};
+
+    function capabilityCellKey(kind, variantId, engine) {
+      return [kind === 'mcp' ? 'mcp' : 'skill', String(variantId == null ? '' : variantId), String(engine == null ? '' : engine)].join('|');
+    }
+
+    function capabilityDomId(value) {
+      return String(value == null ? '' : value).replace(/[^A-Za-z0-9_-]+/g, '-');
+    }
+
+    // Only these four keys ever leave the client for the toggle route.
+    function buildToggleRequest(kind, variantId, engine, enabled) {
+      return {
+        kind: kind === 'mcp' ? 'mcp' : 'skill',
+        variantId: String(variantId == null ? '' : variantId),
+        engine: String(engine == null ? '' : engine),
+        enabled: Boolean(enabled),
+      };
+    }
+
+    function capabilityCellTogglable(cell) {
+      return Boolean(cell && cell.supported === true && cell.controllable === true);
+    }
+
+    function capabilityCellOverridden(cell) {
+      if (!cell) return false;
+      if (typeof cell.overridden === 'boolean') return cell.overridden;
+      return typeof cell.baseline === 'boolean' && typeof cell.enabled === 'boolean' && cell.baseline !== cell.enabled;
+    }
+
+    function capabilityCellReason(t, cell) {
+      if (!cell) return t('cap.reason.unknown');
+      if (capabilityCellTogglable(cell)) return '';
+      const code = typeof cell.reason === 'string' ? cell.reason : '';
+      if (code && CAP_REASON_KEYS[code]) return t(CAP_REASON_KEYS[code]);
+      if (code) return code;
+      return cell.supported === true ? t('cap.reason.readonly') : t('cap.reason.unsupported');
+    }
+
+    function capabilityCellState(t, cell) {
+      if (!cell) return t('cap.state.unknown');
+      if (cell.supported !== true) return t('cap.state.unsupported');
+      return cell.enabled === true ? t('cap.state.on') : t('cap.state.off');
+    }
+
+    function capabilityOriginLabel(t, origin) {
+      const value = origin == null ? '' : String(origin);
+      const key = value && CAP_ORIGIN_KEYS[value.toLowerCase()];
+      return key ? t(key) : value;
+    }
+
+    function capabilityErrorMessage(t, error) {
+      if (error && error.code === 'not_found') return t('cap.error.notFound');
+      if (error && error.code === 'not_controllable') return t('cap.error.notControllable');
+      return errorMessage(t, error);
+    }
+
+    function capabilityEngines(data) {
+      const list = data && Array.isArray(data.engines) ? data.engines : [];
+      return list.filter((engine) => engine && typeof engine.id === 'string' && engine.id.length > 0).map((engine) => Object.assign({}, engine, {
+        id: engine.id,
+        name: typeof engine.name === 'string' && engine.name ? engine.name : engine.id,
+        kind: typeof engine.kind === 'string' ? engine.kind : '',
+      }));
+    }
+
+    function normalizeCapabilitiesPayload(payload) {
+      const source = payload && typeof payload === 'object' ? payload : {};
+      return Object.assign({}, source, {
+        engines: capabilityEngines(source),
+        skills: Array.isArray(source.skills) ? source.skills : [],
+        mcp: Array.isArray(source.mcp) ? source.mcp : [],
+        summary: source.summary && typeof source.summary === 'object' && !Array.isArray(source.summary) ? source.summary : {},
+      });
+    }
+
+    // A toggle response replaces the whole catalog. Anything without the three
+    // catalog arrays is rejected so the previous state stays on screen.
+    function applyCapabilitiesToggle(previous, payload) {
+      const caps = payload && payload.capabilities;
+      if (!caps || typeof caps !== 'object' || !Array.isArray(caps.engines) || !Array.isArray(caps.skills) || !Array.isArray(caps.mcp)) return previous;
+      return normalizeCapabilitiesPayload(Object.assign({}, previous || {}, caps));
+    }
+
+    function capabilitySearchText(group) {
+      if (!group || typeof group !== 'object') return '';
+      const parts = [];
+      const push = (value) => { if (typeof value === 'string' && value) parts.push(value); };
+      push(group.name);
+      push(group.description);
+      push(group.id);
+      const variants = Array.isArray(group.variants) ? group.variants : [];
+      for (const variant of variants) {
+        if (!variant) continue;
+        push(variant.name);
+        push(variant.description);
+        push(variant.hash);
+        push(variant.fingerprint);
+        push(variant.transport);
+        push(variant.origin);
+        push(variant.path);
+        const bindings = Array.isArray(variant.bindings) ? variant.bindings : [];
+        for (const binding of bindings) {
+          if (!binding) continue;
+          push(binding.label);
+          push(binding.path);
+          push(binding.engine);
+        }
+      }
+      return parts.join(' ').toLowerCase();
+    }
+
+    function filterCapabilityGroups(groups, query) {
+      const list = Array.isArray(groups) ? groups : [];
+      const needle = String(query == null ? '' : query).trim().toLowerCase();
+      if (!needle) return list;
+      return list.filter((group) => capabilitySearchText(group).includes(needle));
+    }
+
+    function capabilityVariantStats(variant) {
+      const engines = variant && variant.engines && typeof variant.engines === 'object' ? variant.engines : {};
+      let total = 0;
+      let enabled = 0;
+      let overridden = 0;
+      for (const id of Object.keys(engines)) {
+        total += 1;
+        const cell = engines[id];
+        if (cell && cell.enabled === true) enabled += 1;
+        if (capabilityCellOverridden(cell)) overridden += 1;
+      }
+      return { total, enabled, overridden };
+    }
+
+    function capabilityGroupStats(group) {
+      const variants = group && Array.isArray(group.variants) ? group.variants : [];
+      let total = 0;
+      let enabled = 0;
+      let overridden = 0;
+      let controllable = 0;
+      for (const variant of variants) {
+        const engines = variant && variant.engines && typeof variant.engines === 'object' ? variant.engines : {};
+        for (const id of Object.keys(engines)) {
+          total += 1;
+          const cell = engines[id];
+          if (cell && cell.enabled === true) enabled += 1;
+          if (capabilityCellOverridden(cell)) overridden += 1;
+          if (capabilityCellTogglable(cell)) controllable += 1;
+        }
+      }
+      return { variants: variants.length, total, enabled, overridden, controllable };
+    }
+
+    // Keeps the catalog across view switches and owns every /capabilities request.
+    function useCapabilitiesController(t, showToast) {
+      const tRef = useRef(t);
+      tRef.current = t;
+      const [data, setData] = useState(null);
+      const dataRef = useRef(null);
+      const [loading, setLoading] = useState(false);
+      const loadingRef = useRef(false);
+      const [error, setError] = useState(null);
+      const errorRef = useRef(null);
+      const [refreshing, setRefreshing] = useState(false);
+      const refreshingRef = useRef(false);
+      const [pending, setPending] = useState(EMPTY_PENDING);
+      const pendingRef = useRef({});
+      const [actionError, setActionError] = useState(null);
+      const aliveRef = useRef(true);
+
+      useEffect(() => {
+        aliveRef.current = true;
+        return () => { aliveRef.current = false; };
+      }, []);
+
+      const load = useCallback(async (mode) => {
+        const isRefresh = mode === 'refresh';
+        if (isRefresh) {
+          if (refreshingRef.current || loadingRef.current) return;
+          refreshingRef.current = true;
+          setRefreshing(true);
+        } else {
+          if (loadingRef.current) return;
+          loadingRef.current = true;
+          errorRef.current = null;
+          setError(null);
+          setLoading(true);
+        }
+        try {
+          const payload = await apiJson('/capabilities');
+          const next = normalizeCapabilitiesPayload(payload);
+          dataRef.current = next;
+          errorRef.current = null;
+          if (aliveRef.current) {
+            setData(next);
+            setError(null);
+            if (isRefresh) showToast(tRef.current('cap.toast.refreshed'), 'success');
+          }
+        } catch (caught) {
+          if (isRefresh && dataRef.current) {
+            if (aliveRef.current) showToast(capabilityErrorMessage(tRef.current, caught), 'error');
+          } else {
+            errorRef.current = caught;
+            if (aliveRef.current) setError(caught);
+          }
+        } finally {
+          if (isRefresh) {
+            refreshingRef.current = false;
+            if (aliveRef.current) setRefreshing(false);
+          } else {
+            loadingRef.current = false;
+            if (aliveRef.current) setLoading(false);
+          }
+        }
+      }, [showToast]);
+
+      const ensure = useCallback(() => {
+        if (dataRef.current || loadingRef.current || errorRef.current) return;
+        load('initial');
+      }, [load]);
+
+      const retry = useCallback(() => {
+        if (dataRef.current) load('refresh');
+        else load('initial');
+      }, [load]);
+
+      const refresh = useCallback(() => load('refresh'), [load]);
+
+      const clearActionError = useCallback(() => setActionError(null), []);
+
+      const toggle = useCallback(async (kind, variantId, engine, enabled, name, engineName) => {
+        const key = capabilityCellKey(kind, variantId, engine);
+        if (pendingRef.current[key]) return false;
+        pendingRef.current[key] = true;
+        setPending((previous) => {
+          if (previous[key]) return previous;
+          const next = Object.assign({}, previous);
+          next[key] = true;
+          return next;
+        });
+        setActionError(null);
+        const tNow = tRef.current;
+        try {
+          const request = buildToggleRequest(kind, variantId, engine, enabled);
+          const payload = await apiJson('/capabilities/toggle', { method: 'POST', body: JSON.stringify(request) });
+          const next = applyCapabilitiesToggle(dataRef.current, payload);
+          if (!next || next === dataRef.current) throw makeError('bad_response', 'Invalid capabilities response');
+          dataRef.current = next;
+          if (aliveRef.current) {
+            setData(next);
+            showToast(tr(tNow, 'cap.toast.toggled', {
+              name: name || variantId,
+              engine: engineName || engine,
+              status: enabled ? tNow('cap.state.on') : tNow('cap.state.off'),
+            }), 'success');
+          }
+          return true;
+        } catch (caught) {
+          if (aliveRef.current) {
+            const message = capabilityErrorMessage(tRef.current, caught);
+            setActionError({ message, key: Date.now() });
+            showToast(message, 'error');
+          }
+          return false;
+        } finally {
+          delete pendingRef.current[key];
+          if (aliveRef.current) {
+            setPending((previous) => {
+              if (!previous[key]) return previous;
+              const next = Object.assign({}, previous);
+              delete next[key];
+              return next;
+            });
+          }
+        }
+      }, [showToast]);
+
+      return { data, loading, error, refreshing, pending, actionError, ensure, retry, refresh, toggle, clearActionError };
+    }
+
+    // One variant card: description, bindings, then either the read-only
+    // all-engine matrix or the switch for the chosen engine.
+    function CapabilityVariantCard(props) {
+      const t = props.t;
+      const kind = props.kind === 'mcp' ? 'mcp' : 'skill';
+      const isMcp = kind === 'mcp';
+      const group = props.group || {};
+      const variant = props.variant || {};
+      const index = typeof props.index === 'number' ? props.index : 0;
+      const engines = Array.isArray(props.engines) ? props.engines : [];
+      const chosen = props.engine || null;
+      const pending = props.pending || EMPTY_PENDING;
+      const variantEngines = variant.engines && typeof variant.engines === 'object' ? variant.engines : {};
+      const variantId = variant.id || (isMcp ? variant.fingerprint : variant.hash) || ('variant-' + index);
+      const fallbackEngines = Object.keys(variantEngines).map((id) => ({ id, name: id }));
+      const cells = engines.length > 0 ? engines : fallbackEngines;
+      const stats = capabilityVariantStats(variant);
+      const fingerprint = (isMcp ? variant.fingerprint : variant.hash) || '';
+      const title = variant.name || group.name || variantId;
+
+      const headBadges = [];
+      if (variant.origin) headBadges.push(h(Badge, { key: 'origin' }, capabilityOriginLabel(t, variant.origin)));
+      if (isMcp && variant.transport) headBadges.push(h(Badge, { key: 'transport', tone: 'accent' }, String(variant.transport)));
+      if (stats.overridden > 0) headBadges.push(h(Badge, { key: 'changed', tone: 'warn' }, tr(t, 'cap.badge.overriddenCount', { count: stats.overridden })));
+      else headBadges.push(h(Badge, { key: 'baseline', tone: 'quiet' }, t('cap.badge.baseline')));
+
+      const description = isMcp
+        ? t('cap.variant.mcpNote')
+        : (variant.description || group.description || '');
+      const descriptionNode = h(
+        'div',
+        { className: 'skc-capSection' },
+        h('p', { className: 'skc-sectionLabel' }, t('cap.variant.description')),
+        h('p', { className: classNames('skc-detailText', !isMcp && !description && 'skc-capMuted') }, description || t('cap.variant.noDescription')),
+      );
+
+      const bindings = Array.isArray(variant.bindings) ? variant.bindings.filter(Boolean) : [];
+      let bindingsNode;
+      if (bindings.length > 0) {
+        bindingsNode = h(
+          'ul',
+          { className: 'skc-bindingList' },
+          bindings.map((binding, i) => {
+            const engineInfo = engines.find((item) => item.id === binding.engine);
+            const label = binding.label || (engineInfo && engineInfo.name) || binding.engine || '—';
+            return h(
+              'li',
+              { key: (binding.engine || 'binding') + ':' + i, className: 'skc-bindingItem' },
+              h(Badge, null, label),
+              binding.path ? h('span', { className: 'skc-mono skc-bindingPath' }, binding.path) : null,
+            );
+          }),
+        );
+      } else if (variant.path) {
+        bindingsNode = h('span', { className: 'skc-mono' }, variant.path);
+      } else {
+        bindingsNode = h('p', { className: 'skc-detailText skc-capMuted' }, t('cap.variant.noBindings'));
+      }
+      const bindingSection = h(
+        'div',
+        { className: 'skc-capSection' },
+        h('p', { className: 'skc-sectionLabel' }, t('cap.variant.bindings')),
+        bindingsNode,
+      );
+
+      let engineNode;
+      if (!chosen) {
+        engineNode = h(
+          React.Fragment,
+          null,
+          h('p', { className: 'skc-capHint' }, t('cap.engine.hintAll')),
+          h(
+            'div',
+            { className: 'skc-capMatrixWrap' },
+            h(
+              'table',
+              { className: 'skc-capMatrix' },
+              h('thead', null, h('tr', null,
+                h('th', { scope: 'col' }, t('cap.engine.header')),
+                h('th', { scope: 'col' }, t('cap.engine.headerState')),
+              )),
+              h(
+                'tbody',
+                null,
+                cells.map((engineInfo) => {
+                  const cell = variantEngines[engineInfo.id];
+                  const supported = Boolean(cell && cell.supported === true);
+                  const readonly = supported && cell.controllable !== true;
+                  const overridden = capabilityCellOverridden(cell);
+                  const reason = capabilityCellTogglable(cell) ? '' : capabilityCellReason(t, cell);
+                  const stateTone = supported ? (cell.enabled === true ? 'success' : 'neutral') : 'neutral';
+                  return h(
+                    'tr',
+                    { key: engineInfo.id, 'data-skc-engine': engineInfo.id, 'data-skc-matrix-row': 'true' },
+                    h(
+                      'td',
+                      null,
+                      h(
+                        'button',
+                        {
+                          type: 'button',
+                          className: 'skc-engineLink',
+                          'data-skc-engine-link': engineInfo.id,
+                          'aria-label': tr(t, 'cap.engine.open', { engine: engineInfo.name || engineInfo.id }),
+                          onClick: () => props.onPickEngine(engineInfo.id),
+                        },
+                        h(Icon, { name: 'chevron', size: 12 }),
+                        h('span', null, engineInfo.name || engineInfo.id),
+                      ),
+                    ),
+                    h(
+                      'td',
+                      null,
+                      h(
+                        'div',
+                        { className: 'skc-matrixState' },
+                        h(Badge, { tone: stateTone }, capabilityCellState(t, cell)),
+                        readonly ? h(Badge, { tone: 'quiet' }, t('cap.badge.readonly')) : null,
+                        supported ? (overridden ? h(Badge, { tone: 'warn' }, t('cap.badge.overridden')) : h(Badge, { tone: 'quiet' }, t('cap.badge.baseline'))) : null,
+                      ),
+                      reason ? h('p', { className: 'skc-cellNote' }, tr(t, 'cap.reason.label', { reason })) : null,
+                    ),
+                  );
+                }),
+              ),
+            ),
+          ),
+        );
+      } else {
+        const engineInfo = chosen;
+        const engineTitle = engineInfo.name || engineInfo.id;
+        const cell = variantEngines[engineInfo.id];
+        const key = capabilityCellKey(kind, variantId, engineInfo.id);
+        const isPending = Boolean(pending[key]);
+        const supported = Boolean(cell && cell.supported === true);
+        const togglable = capabilityCellTogglable(cell);
+        const enabledNow = Boolean(cell && cell.enabled === true);
+        const overridden = capabilityCellOverridden(cell);
+        const readonly = supported && cell.controllable !== true;
+        const reason = togglable ? '' : capabilityCellReason(t, cell);
+        const reasonId = 'skc-cap-reason-' + capabilityDomId(variantId) + '-' + capabilityDomId(engineInfo.id);
+        const stateTone = supported ? (enabledNow ? 'success' : 'neutral') : 'neutral';
+        const toggleProps = {
+          type: 'button',
+          role: 'switch',
+          className: 'skc-switch',
+          'data-skc-toggle': key,
+          'aria-checked': enabledNow ? 'true' : 'false',
+          'aria-label': tr(t, 'cap.switch.label', { name: title, engine: engineTitle }),
+          disabled: !togglable || isPending,
+          onClick: () => {
+            if (!togglable || isPending) return;
+            props.onToggle(kind, variantId, engineInfo.id, !enabledNow, group.name || variant.name || variantId, engineTitle);
+          },
+        };
+        if (reason) toggleProps['aria-describedby'] = reasonId;
+        engineNode = h(
+          React.Fragment,
+          null,
+          h('p', { className: 'skc-capHint' }, tr(t, 'cap.engine.hintOne', { engine: engineTitle })),
+          h(
+            'div',
+            { className: 'skc-engineRow', 'data-skc-engine': engineInfo.id, 'data-skc-toggle-row': 'true' },
+            h(
+              'div',
+              { className: 'skc-engineMain' },
+              h(
+                'div',
+                { className: 'skc-engineTitleRow' },
+                h('span', { className: 'skc-engineName' }, engineTitle),
+                h(Badge, { tone: stateTone }, capabilityCellState(t, cell)),
+                readonly ? h(Badge, { tone: 'quiet' }, t('cap.badge.readonly')) : null,
+                supported ? (overridden ? h(Badge, { tone: 'warn' }, t('cap.badge.overridden')) : h(Badge, { tone: 'quiet' }, t('cap.badge.baseline'))) : null,
+              ),
+              reason
+                ? h('p', { className: 'skc-cellNote skc-cellReason', id: reasonId }, tr(t, 'cap.reason.label', { reason }))
+                : (isPending ? h('p', { className: 'skc-cellNote' }, t('cap.state.pending')) : null),
+            ),
+            h(
+              'div',
+              { className: 'skc-engineControl' },
+              isPending ? h(Spinner, { size: 14 }) : null,
+              h('button', toggleProps, h('span', { className: 'skc-switchThumb' })),
+            ),
+          ),
+        );
+      }
+
+      const engineSection = h(
+        'div',
+        { className: 'skc-capSection' },
+        h('p', { className: 'skc-sectionLabel' }, t('cap.variant.enginesTitle')),
+        engineNode,
+      );
+
+      return h(
+        'article',
+        { className: 'skc-variant', 'data-skc-variant': variantId },
+        h(
+          'div',
+          { className: 'skc-variantHead' },
+          h(
+            'div',
+            { className: 'skc-variantTitleWrap' },
+            h('h3', { className: 'skc-variantTitle' }, tr(t, 'cap.variant.title', { index: index + 1 })),
+            h(
+              'span',
+              { className: 'skc-mono skc-variantHash' },
+              (isMcp ? t('cap.variant.fingerprint') : t('cap.variant.hash')) + ' · ' + (fingerprint || '—'),
+            ),
+          ),
+          h('div', { className: 'skc-detailBadges' }, headBadges),
+        ),
+        descriptionNode,
+        bindingSection,
+        engineSection,
+      );
+    }
+
+    function CapabilitiesPanel(props) {
+      const t = props.t;
+      const ctrl = props.controller || {};
+      const data = ctrl.data || null;
+      const [kind, setKind] = useState('skill');
+      const [query, setQuery] = useState('');
+      const [selectedId, setSelectedId] = useState(null);
+      const [engineChoice, setEngineChoice] = useState('all');
+      const engines = useMemo(() => capabilityEngines(data), [data]);
+      const rawGroups = data ? (kind === 'mcp' ? data.mcp : data.skills) : EMPTY_SKILLS;
+      const groups = Array.isArray(rawGroups) ? rawGroups : EMPTY_SKILLS;
+      const filtered = useMemo(() => filterCapabilityGroups(groups, query), [groups, query]);
+      const activeEngineId = engineChoice !== 'all' && engines.some((item) => item.id === engineChoice) ? engineChoice : 'all';
+      const activeEngine = activeEngineId === 'all' ? null : (engines.find((item) => item.id === activeEngineId) || null);
+      const selectedGroup = useMemo(() => {
+        if (filtered.length === 0) return null;
+        const found = filtered.find((item) => item && item.id === selectedId);
+        return found || filtered[0] || null;
+      }, [filtered, selectedId]);
+
+      const clearActionError = () => { if (typeof ctrl.clearActionError === 'function') ctrl.clearActionError(); };
+      const pickKind = (next) => {
+        if (next === kind) return;
+        setKind(next);
+        setSelectedId(null);
+        clearActionError();
+      };
+      const pickGroup = (id) => { setSelectedId(id); clearActionError(); };
+      const pickEngine = (id) => { setEngineChoice(id); clearActionError(); };
+      const handleRefresh = () => {
+        if (ctrl.refreshing) return;
+        if (data) { if (typeof ctrl.refresh === 'function') ctrl.refresh(); }
+        else if (typeof ctrl.retry === 'function') ctrl.retry();
+      };
+
+      const header = h(
+        'div',
+        { className: 'skc-head' },
+        h(
+          'div',
+          { className: 'skc-headText' },
+          h('h1', { className: 'skc-title', id: 'skc-cap-title' }, t('cap.title')),
+          h('p', { className: 'skc-subtitle' }, t('cap.subtitle')),
+        ),
+        h(
+          'div',
+          { className: 'skc-headActions' },
+          h(
+            Button,
+            {
+              variant: 'secondary',
+              onClick: handleRefresh,
+              disabled: Boolean(ctrl.refreshing) || (Boolean(ctrl.loading) && !data),
+              'data-skc-cap-refresh': 'true',
+            },
+            ctrl.refreshing ? h(Spinner, { size: 14 }) : h(Icon, { name: 'refresh', size: 14 }),
+            t('cap.refresh'),
+          ),
+        ),
+      );
+
+      let body;
+      if (!data) {
+        if (ctrl.error) {
+          body = h(
+            'div',
+            { className: 'skc-detailPanel' },
+            h(
+              'div',
+              { className: 'skc-loadError', role: 'alert' },
+              h('span', { className: 'skc-loadErrorIcon' }, h(Icon, { name: 'alert', size: 22 })),
+              h('h2', { className: 'skc-loadErrorTitle' }, t('cap.error.title')),
+              h('p', { className: 'skc-loadErrorBody' }, capabilityErrorMessage(t, ctrl.error)),
+              h(Button, { variant: 'primary', onClick: () => { if (typeof ctrl.retry === 'function') ctrl.retry(); } }, h(Icon, { name: 'refresh', size: 14 }), t('action.retry')),
+            ),
+          );
+        } else {
+          body = h(
+            'div',
+            { className: 'skc-loadingPage', 'aria-busy': 'true', 'aria-label': t('cap.list.loading') },
+            h('div', { className: 'skc-listPanel' }, h('div', { className: 'skc-skeletonList' },
+              h('div', { className: 'skc-skeleton skc-skeleton--row' }),
+              h('div', { className: 'skc-skeleton skc-skeleton--row' }),
+              h('div', { className: 'skc-skeleton skc-skeleton--row' }),
+            )),
+            h('div', { className: 'skc-detailPanel' }, h('div', { className: 'skc-skeletonPanel' },
+              h('div', { className: 'skc-skeleton skc-skeleton--title' }),
+              h('div', { className: 'skc-skeleton skc-skeleton--line' }),
+              h('div', { className: 'skc-skeleton skc-skeleton--line skc-skeleton--short' }),
+              h('div', { className: 'skc-skeleton skc-skeleton--block' }),
+            )),
+          );
+        }
+      } else {
+        const skillCount = Array.isArray(data.skills) ? data.skills.length : 0;
+        const mcpCount = Array.isArray(data.mcp) ? data.mcp.length : 0;
+        const kindTabs = [
+          { id: 'skill', label: t('cap.kind.skill'), count: skillCount },
+          { id: 'mcp', label: t('cap.kind.mcp'), count: mcpCount },
+        ];
+        const toolbar = h(
+          'div',
+          { className: 'skc-toolbar skc-capToolbar' },
+          h(
+            'div',
+            { className: 'skc-tabs', role: 'group', 'aria-label': t('cap.kind.label') },
+            kindTabs.map((tab) => h(
+              'button',
+              {
+                key: tab.id,
+                type: 'button',
+                className: 'skc-tab',
+                'aria-pressed': kind === tab.id ? 'true' : 'false',
+                'data-skc-kind': tab.id,
+                onClick: () => pickKind(tab.id),
+              },
+              h('span', null, tab.label),
+              h('span', { className: 'skc-tabCount' }, String(tab.count)),
+            )),
+          ),
+          h(
+            'div',
+            { className: 'skc-capFilters' },
+            h(
+              'div',
+              { className: 'skc-search' },
+              h('span', { className: 'skc-searchIcon' }, h(Icon, { name: 'search', size: 15 })),
+              h('input', {
+                className: 'skc-searchInput',
+                type: 'text',
+                inputMode: 'search',
+                value: query,
+                placeholder: t('cap.search.placeholder'),
+                'aria-label': t('cap.search.label'),
+                'data-skc-cap-search': 'true',
+                autoComplete: 'off',
+                spellCheck: false,
+                onChange: (event) => setQuery(event.target.value),
+                onKeyDown: (event) => { if (event.key === 'Escape') setQuery(''); },
+              }),
+              query ? h(IconButton, { icon: 'close', label: t('action.clearSearch'), onClick: () => setQuery(''), className: 'skc-clearSearch' }) : null,
+            ),
+            h(
+              'label',
+              { className: 'skc-enginePick' },
+              h('span', { className: 'skc-enginePickLabel' }, t('cap.engine.label')),
+              h(
+                'select',
+                {
+                  className: 'skc-select',
+                  value: activeEngineId,
+                  'aria-label': t('cap.engine.label'),
+                  'data-skc-engine-select': 'true',
+                  onChange: (event) => pickEngine(event.target.value),
+                },
+                h('option', { value: 'all' }, t('cap.engine.all')),
+                engines.map((engineInfo) => h('option', { key: engineInfo.id, value: engineInfo.id }, engineInfo.name)),
+              ),
+            ),
+          ),
+        );
+
+        let listBody;
+        if (filtered.length === 0) {
+          const noGroups = groups.length === 0;
+          const emptyTitle = noGroups ? t(kind === 'mcp' ? 'cap.empty.mcp.title' : 'cap.empty.skills.title') : t('cap.empty.noMatches.title');
+          const emptyBody = noGroups ? t(kind === 'mcp' ? 'cap.empty.mcp.body' : 'cap.empty.skills.body') : t('cap.empty.noMatches.body');
+          listBody = h(
+            'div',
+            { className: 'skc-listEmpty' },
+            h('span', { className: 'skc-listEmptyIcon' }, h(Icon, { name: noGroups ? (kind === 'mcp' ? 'sliders' : 'spark') : 'search', size: 18 })),
+            h('p', { className: 'skc-listEmptyTitle' }, emptyTitle),
+            h('p', { className: 'skc-listEmptyBody' }, emptyBody),
+            !noGroups && query
+              ? h('div', { style: { marginTop: '10px' } }, h('button', { type: 'button', className: 'skc-inlineLink', onClick: () => { setQuery(''); clearActionError(); } }, t('action.clearFilters')))
+              : null,
+          );
+        } else {
+          listBody = h(
+            'ul',
+            { className: 'skc-list', 'aria-label': t('cap.list.label') },
+            filtered.map((group) => {
+              const selected = Boolean(selectedGroup && group && selectedGroup.id === group.id);
+              const variants = Array.isArray(group.variants) ? group.variants.filter(Boolean) : [];
+              const stats = capabilityGroupStats(group);
+              const duplicates = typeof group.duplicateCount === 'number' ? group.duplicateCount : variants.length;
+              let desc = '';
+              if (kind === 'mcp') {
+                const transports = [];
+                for (const variant of variants) {
+                  if (variant && variant.transport && transports.indexOf(variant.transport) === -1) transports.push(variant.transport);
+                }
+                desc = transports.join(' / ');
+              } else {
+                desc = group.description || (variants[0] && variants[0].description) || '';
+              }
+              const badges = [];
+              if (group.conflict === true) badges.push(h(Badge, { key: 'conflict', tone: 'danger' }, t('cap.badge.conflict')));
+              if (variants.length > 1) badges.push(h(Badge, { key: 'variants' }, tr(t, 'cap.badge.variants', { count: variants.length })));
+              if (duplicates > 1) badges.push(h(Badge, { key: 'duplicates', tone: 'quiet' }, tr(t, 'cap.badge.duplicates', { count: duplicates })));
+              if (stats.overridden > 0) badges.push(h(Badge, { key: 'changed', tone: 'warn' }, tr(t, 'cap.badge.overriddenCount', { count: stats.overridden })));
+              else badges.push(h(Badge, { key: 'baseline', tone: 'quiet' }, t('cap.badge.baseline')));
+              return h(
+                'li',
+                { key: group.id || group.name },
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'skc-itemBtn',
+                    'aria-current': selected ? 'true' : undefined,
+                    'data-skc-group': group.id || '',
+                    onClick: () => pickGroup(group.id || group.name),
+                  },
+                  h('span', { className: 'skc-itemIcon skc-itemIcon--cap' }, h(Icon, { name: kind === 'mcp' ? 'sliders' : 'spark', size: 16 })),
+                  h(
+                    'span',
+                    { className: 'skc-itemMain' },
+                    h('span', { className: 'skc-itemTop' }, h('span', { className: 'skc-itemName' }, group.name || t('source.unknown')), badges),
+                    h('span', { className: classNames('skc-itemDesc', !desc && 'skc-itemDesc--empty') }, desc || '—'),
+                    h('span', { className: 'skc-itemMeta' }, h('span', { className: 'skc-dot' }), h('span', { className: 'skc-itemMetaText' }, tr(t, 'cap.list.meta', { enabled: stats.enabled }))),
+                  ),
+                ),
+              );
+            }),
+          );
+        }
+
+        const listPanel = h(
+          'aside',
+          { className: 'skc-listPanel', 'aria-label': t('cap.list.label') },
+          h('div', { className: 'skc-listHead' }, h('span', null, tr(t, 'cap.list.summary', { shown: filtered.length, total: groups.length }))),
+          listBody,
+        );
+
+        let detailPanel;
+        if (!selectedGroup) {
+          detailPanel = h(
+            'section',
+            { className: 'skc-detailPanel', 'aria-label': t('cap.title') },
+            h(
+              'div',
+              { className: 'skc-welcome' },
+              h('span', { className: 'skc-welcomeArt' }, h(Icon, { name: 'sliders', size: 32 })),
+              h('h2', { className: 'skc-welcomeTitle' }, t('cap.welcome.title')),
+              h('p', { className: 'skc-welcomeBody' }, t('cap.welcome.body')),
+            ),
+          );
+        } else {
+          const variantList = Array.isArray(selectedGroup.variants) ? selectedGroup.variants.filter(Boolean) : [];
+          const stats = capabilityGroupStats(selectedGroup);
+          const duplicates = typeof selectedGroup.duplicateCount === 'number' ? selectedGroup.duplicateCount : variantList.length;
+          const groupBadges = [];
+          groupBadges.push(h(Badge, { key: 'kind', tone: 'accent' }, t('cap.kind.' + kind)));
+          if (selectedGroup.conflict === true) groupBadges.push(h(Badge, { key: 'conflict', tone: 'danger' }, t('cap.badge.conflict')));
+          if (variantList.length > 1) groupBadges.push(h(Badge, { key: 'variants' }, tr(t, 'cap.badge.variants', { count: variantList.length })));
+          if (duplicates > 1) groupBadges.push(h(Badge, { key: 'duplicates', tone: 'quiet' }, tr(t, 'cap.badge.duplicates', { count: duplicates })));
+          if (stats.overridden > 0) groupBadges.push(h(Badge, { key: 'changed', tone: 'warn' }, tr(t, 'cap.badge.overriddenCount', { count: stats.overridden })));
+          else groupBadges.push(h(Badge, { key: 'baseline', tone: 'quiet' }, t('cap.badge.baseline')));
+
+          const notices = [];
+          if (selectedGroup.conflict === true) notices.push(h(Notice, { key: 'conflict', tone: 'warn' }, t('cap.notice.conflict')));
+          if (duplicates > 1) notices.push(h(Notice, { key: 'duplicate' }, tr(t, 'cap.notice.duplicate', { duplicates, variants: variantList.length })));
+
+          detailPanel = h(
+            'section',
+            { className: 'skc-detailPanel', 'aria-label': selectedGroup.name || t('cap.title'), 'data-skc-group-detail': selectedGroup.id || '' },
+            h(
+              'div',
+              { className: 'skc-detailBody' },
+              h(
+                'div',
+                { className: 'skc-detailHead' },
+                h(
+                  'div',
+                  { className: 'skc-detailTitleGroup' },
+                  h('h2', { className: 'skc-detailName' }, selectedGroup.name || t('source.unknown')),
+                  h('div', { className: 'skc-detailBadges' }, groupBadges),
+                ),
+              ),
+              notices.length > 0 ? h('div', { className: 'skc-capNotices' }, notices) : null,
+              h(
+                'div',
+                { className: 'skc-capVariants' },
+                variantList.map((variant, index) => h(CapabilityVariantCard, {
+                  key: variant.id || ('variant-' + index),
+                  t,
+                  kind,
+                  group: selectedGroup,
+                  variant,
+                  index,
+                  engines,
+                  engine: activeEngine,
+                  pending: ctrl.pending || EMPTY_PENDING,
+                  onPickEngine: pickEngine,
+                  onToggle: ctrl.toggle,
+                })),
+              ),
+            ),
+          );
+        }
+
+        body = h(
+          React.Fragment,
+          null,
+          toolbar,
+          ctrl.actionError
+            ? h(Notice, { tone: 'error' }, tr(t, 'cap.actionError', { message: (ctrl.actionError && ctrl.actionError.message) || '' }))
+            : null,
+          h('div', { className: 'skc-grid' }, listPanel, detailPanel),
+        );
+      }
+
+      return h(
+        React.Fragment,
+        null,
+        header,
+        h('div', { className: 'skc-capBody' }, h(Notice, null, t('cap.baseline')), body),
+      );
+    }
+
     // ---------- The console page ----------
     function SkillsConsolePage(props) {
       const t = typeof props.t === 'function' ? props.t : ((key) => key);
@@ -1888,6 +2931,7 @@ window.__ModuleLoader__.load({
       const [cloningId, setCloningId] = useState(null);
       const draftSeqRef = useRef(0);
       const hasStateRef = useRef(false);
+      const [view, setView] = useState('library');
 
       const openModal = useCallback((next) => {
         const active = document.activeElement;
@@ -1914,6 +2958,14 @@ window.__ModuleLoader__.load({
       useEffect(() => () => {
         if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
       }, []);
+
+      const capabilityState = useCapabilitiesController(t, showToast);
+      const ensureCapabilities = capabilityState.ensure;
+      const switchView = useCallback((next) => {
+        if (next !== 'library' && next !== 'capabilities') return;
+        setView(next);
+        if (next === 'capabilities') ensureCapabilities();
+      }, [ensureCapabilities]);
 
       const refreshState = useCallback(async (options) => {
         const opts = options || {};
@@ -2383,7 +3435,7 @@ window.__ModuleLoader__.load({
               prefill: selection.prefill,
               sourceName: selection.sourceName,
               libraryDir: state ? state.libraryDir : '',
-              shortcutEnabled: !modal,
+              shortcutEnabled: view === 'library' && !modal,
               exporting: false,
               onDirtyChange,
               onSaved: handleSaved,
@@ -2428,7 +3480,7 @@ window.__ModuleLoader__.load({
                     prefill: null,
                     sourceName: null,
                     libraryDir: state ? state.libraryDir : '',
-                    shortcutEnabled: !modal,
+                    shortcutEnabled: view === 'library' && !modal,
                     exporting: exportingId === detail.id,
                     onDirtyChange,
                     onSaved: handleSaved,
@@ -2532,15 +3584,53 @@ window.__ModuleLoader__.load({
             ? h(ImportModal, { t, onClose: () => setModal(null), onWrites: handleImportWrites })
             : null;
 
+      const viewTabs = h(
+        'div',
+        { className: 'skc-viewNav' },
+        h(
+          'div',
+          { className: 'skc-tabs skc-viewTabs', role: 'group', 'aria-label': t('view.label') },
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'skc-tab',
+              'aria-pressed': view === 'library' ? 'true' : 'false',
+              'data-skc-view-tab': 'library',
+              onClick: () => switchView('library'),
+            },
+            h(Icon, { name: 'file', size: 14 }),
+            h('span', null, t('view.library')),
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'skc-tab',
+              'aria-pressed': view === 'capabilities' ? 'true' : 'false',
+              'data-skc-view-tab': 'capabilities',
+              onClick: () => switchView('capabilities'),
+            },
+            h(Icon, { name: 'sliders', size: 14 }),
+            h('span', null, t('view.capabilities')),
+          ),
+        ),
+      );
+
       return h(
         'section',
-        { className: 'skc-page', 'aria-labelledby': 'skc-title' },
+        { className: 'skc-page', 'aria-labelledby': view === 'capabilities' ? 'skc-cap-title' : 'skc-title' },
         h('style', { 'data-skc-style': 'true' }, CSS_TEXT),
         h(
           'div',
           { className: 'skc-shell', 'aria-hidden': modalNode ? 'true' : undefined, inert: modalNode ? true : undefined },
-          header,
-          content,
+          viewTabs,
+          // The library stays mounted while hidden so unsaved editor state and
+          // draft backups survive view switches; only its save shortcut pauses.
+          h('div', { className: 'skc-view', hidden: view !== 'library', 'data-skc-view': 'library' }, header, content),
+          view === 'capabilities'
+            ? h('div', { className: 'skc-view', 'data-skc-view': 'capabilities' }, h(CapabilitiesPanel, { t, controller: capabilityState }))
+            : null,
         ),
         toast
           ? h(
@@ -2588,9 +3678,35 @@ window.__ModuleLoader__.load({
       });
     }
 
-    return {
+    const plugin = {
       inject: ['slots', 'locale'],
       apply,
     };
+    // Test-only pure helpers and presentational components; not plugin API.
+    Object.defineProperty(plugin, '__test', {
+      enumerable: false,
+      value: {
+        zh,
+        en,
+        capabilityCellKey,
+        capabilityCellTogglable,
+        capabilityCellOverridden,
+        capabilityCellReason,
+        capabilityCellState,
+        capabilityOriginLabel,
+        capabilityErrorMessage,
+        capabilityEngines,
+        normalizeCapabilitiesPayload,
+        applyCapabilitiesToggle,
+        filterCapabilityGroups,
+        capabilityVariantStats,
+        capabilityGroupStats,
+        buildToggleRequest,
+        useCapabilitiesController,
+        CapabilitiesPanel,
+        CapabilityVariantCard,
+      },
+    });
+    return plugin;
   },
 });
