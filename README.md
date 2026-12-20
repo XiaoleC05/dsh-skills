@@ -163,7 +163,7 @@ node scripts/build-awesome-design-md-skill.mjs --source <path-to-awesome-design-
 
 ## 远程仓库与持续推送
 
-- GitHub（私有）：<https://github.com/XiaoleC05/dsh-skills>；默认分支 `main`。本地 `origin` 已配置并跟踪 `origin/main`。
+- GitHub（公开）：<https://github.com/XiaoleC05/dsh-skills>；默认分支 `main`。本地 `origin` 已配置并跟踪 `origin/main`。
 - 工作约定：每次本地开发更新完成后，先运行测试与语法检查，再提交并推送到 `origin/main`，确保远程仓库与本地一致。
 - `.gitignore` 已排除 `node_modules/`、`.env*`、日志、临时文件、备份文件与测试临时目录；提交前检查 `git status`，避免把密钥或无关数据带入提交。
 
