@@ -1,6 +1,13 @@
 # 变更日志
 
-## 0.4.0-alpha.2 — 2026-12-26
+## 0.2.2 — 2026-12-26
+
+- 本版以 DSH `0.3.0-rc.5` 为适配基线，`engines.dsh` 为 `^0.3.0-rc.5`，包名保持 `@local/dsh-skills-console`、无运行时依赖。此前误发的 `0.4.0-alpha.2` 仅保留为不可变历史制品，不应用于 rc.5，请使用本版 `skills-v0.2.2` / `local-dsh-skills-console-0.2.2.tgz`。
+- 保留原待发布的侧边栏修复：启用 Workbench 后侧边栏「技能库」入口保持显示，工作台首页卡片仍打开同一主面板；新增客户端注册回归覆盖 presence 事件不会注销入口。
+- 保留面向新工作区 API 的前向兼容读取，并在 rc.5 缺少 `environments` 时回退 legacy `path`/`directory`/`root`；后端测试覆盖新旧两种宿主。
+- 全套 65 个测试通过；验证环境为 DSH `0.3.0-rc.5`，不宣称支持 alpha.2。
+
+## 0.4.0-alpha.2 — 2026-12-26（历史版本，已撤回，不适用于 rc.5）
 
 - 修复启用 Workbench 后侧边栏看不到「技能库」的问题：移除插件在 Workbench presence 激活时主动注销 `sidebar.panellist` 注册的逻辑，侧边栏入口保持显示；工作台首页卡片仍指向同一主面板。
 - 更新客户端注册回归测试，验证 Workbench 激活与 presence 事件不会注销侧边栏入口。

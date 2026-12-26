@@ -154,8 +154,8 @@ test('the sidebar entry stays registered while Workbench is active', async () =>
 test('manifest and display metadata point at existing files', async () => {
   const manifest = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
   assert.equal(manifest.name, '@local/dsh-skills-console');
-  assert.equal(manifest.version, '0.4.0-alpha.2');
-  assert.equal(manifest.engines.dsh, '^0.4.0-alpha.2');
+  assert.equal(manifest.version, '0.2.2');
+  assert.equal(manifest.engines.dsh, '^0.3.0-rc.5');
   assert.equal(manifest.dsh.bundle.patch, './cordis.patch.yml');
   assert.equal(manifest.dsh.client.platform, 'web');
   assert.equal(manifest.exports['./client'], './client.js');

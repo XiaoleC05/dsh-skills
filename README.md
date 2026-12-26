@@ -2,7 +2,7 @@
 
 在 DSH 侧边栏添加一个 **技能库 / Skills** 入口，打开后是本地技能与跨引擎能力的控制台：管理本地 skills，统一查看 DSH 和十个外部引擎的技能与 MCP，按引擎开启或关闭并避免重复。数据只在本机读写，不访问网络，也不需要任何运行时依赖。
 
-适配的 DSH 版本：`^0.4.0-alpha.2`（目标基线 DSH 0.4.0-alpha.2；本仓库测试在 Node.js 22 通过）。当前版本 `0.4.0-alpha.2`。
+适配的 DSH 版本：`^0.3.0-rc.5`（目标基线 DSH 0.3.0-rc.5；本仓库测试在 Node.js 22 通过）。当前版本 `0.2.2`。此前误发的 `0.4.0-alpha.2` 仅保留为历史版本，不适用于 rc.5。
 
 ## 功能
 
@@ -43,7 +43,7 @@
 
 ### Workbench 受管发布
 
-本仓库以 `skills-v<version>` 为 tag、`local-dsh-skills-console-<version>.tgz` 为 Release 资产；当前版本 `0.4.0-alpha.2` 对应 tag `skills-v0.4.0-alpha.2`、资产 `local-dsh-skills-console-0.4.0-alpha.2.tgz`。Workbench 的受管目录条目是 `skills`，面板 id 为 `skills-console`；启用 Workbench 时首页卡片与侧边栏入口都打开同一面板。
+本仓库以 `skills-v<version>` 为 tag、`local-dsh-skills-console-<version>.tgz` 为 Release 资产；当前版本 `0.2.2` 对应 tag `skills-v0.2.2`、资产 `local-dsh-skills-console-0.2.2.tgz`。Workbench 的受管目录条目是 `skills`，面板 id 为 `skills-console`；启用 Workbench 时首页卡片与侧边栏入口都打开同一面板。
 
 ## 技能格式
 
