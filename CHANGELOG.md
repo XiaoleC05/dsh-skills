@@ -1,5 +1,13 @@
 # 变更日志
 
+## 0.4.0-alpha.2 — 2026-12-26
+
+- 修复启用 Workbench 后侧边栏看不到「技能库」的问题：移除插件在 Workbench presence 激活时主动注销 `sidebar.panellist` 注册的逻辑，侧边栏入口保持显示；工作台首页卡片仍指向同一主面板。
+- 更新客户端注册回归测试，验证 Workbench 激活与 presence 事件不会注销侧边栏入口。
+- 版本对齐 DSH 0.4.0-alpha.2：`package.json` 版本改为 `0.4.0-alpha.2`，`engines.dsh` 收紧为 `^0.4.0-alpha.2`；README 兼容说明与当前版本同步；保留 `@local/dsh-skills-console` 包名与无运行时依赖。
+- 适配 Workspace 环境 API：`index.js` 读取工作区时优先用 `workspace.defaultEnvironmentId` 同步调用 `registry.environments.mainDirectory(id)` 取项目根；仅在旧宿主（无 `environments` 或解析失败）回退 `path`/`directory`/`root`。后端集成测试改用 alpha.2 假 Workspace，新增新 API 调用断言与 rc.5 回退场景；manifest 测试同步版本与 engines 期望。
+- 本版全套 65 个测试通过。
+
 ## 0.2.1 — 2026-12-19
 
 - 修复统一能力视图的单引擎体验：选择具体引擎后列表只保留该引擎有可切换项的组，组统计改为「本引擎：可切换 / 已启用」，类型计数和空态同步收窄；「全部引擎」明确标注为只读，选择具体引擎后才显示开关。

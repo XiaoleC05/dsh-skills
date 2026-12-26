@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-skills-console",
-  "version": "0.2.1",
+  "version": "0.4.0-alpha.2",
   "description": "Sidebar skills and MCP capability console for DeepSeek Harness and external engines: edit, dedupe, and toggle per engine.",
   "private": true,
   "author": "XiaoleC05",
@@ -34,7 +34,7 @@
     "LICENSE"
   ],
   "engines": {
-    "dsh": "^0.3.0-rc.3"
+    "dsh": "^0.4.0-alpha.2"
   },
   "dsh": {
     "bundle": {

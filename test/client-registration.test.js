@@ -97,7 +97,7 @@ test('client bundle registers locale, main panel, and sidebar entry', async () =
   assert.ok(effects.some((entry) => entry.label === 'skills-console: dictionaries'));
 });
 
-test('the sidebar entry hides while Workbench is active and returns when it stops', async () => {
+test('the sidebar entry stays registered while Workbench is active', async () => {
   const listeners = new Map();
   let loaded;
   const win = {
@@ -126,7 +126,7 @@ test('the sidebar entry hides while Workbench is active and returns when it stop
       throw new Error('unexpected client require: ' + specifier);
     });
     const registrations = [];
-    let dispositions = 0;
+    const dispositions = [];
     const ctx = {
       effect(fn) { return fn(); },
       locale: { register() { return () => {}; }, bind() { return key => key; } },
@@ -134,7 +134,7 @@ test('the sidebar entry hides while Workbench is active and returns when it stop
         inject(owner, callback) { return callback(); },
         register(options, component) {
           registrations.push({ options, component });
-          return () => { dispositions += 1; };
+          return () => { dispositions.push(options.name); };
         },
       },
     };
@@ -143,12 +143,9 @@ test('the sidebar entry hides while Workbench is active and returns when it stop
     assert.equal(registrations.filter(entry => entry.options.name === 'main').length, 1);
     win.__DSH_WORKBENCH_ACTIVE__ = true;
     win.dispatch('dsh-workbench:presence');
-    assert.equal(dispositions, 1, 'the sidebar registration is disposed while Workbench is active');
+    assert.deepEqual(dispositions, [], 'Workbench presence does not dispose the sidebar registration');
     assert.equal(registrations.filter(entry => entry.options.name === 'sidebar.panellist').length, 1);
-    win.__DSH_WORKBENCH_ACTIVE__ = false;
-    win.dispatch('dsh-workbench:presence');
-    assert.equal(registrations.filter(entry => entry.options.name === 'sidebar.panellist').length, 2);
-    assert.equal(registrations.filter(entry => entry.options.name === 'main').length, 1, 'the main panel stays registered');
+    assert.equal(registrations.filter(entry => entry.options.name === 'main').length, 1);
   } finally {
     delete globalThis.window;
   }
@@ -157,7 +154,8 @@ test('the sidebar entry hides while Workbench is active and returns when it stop
 test('manifest and display metadata point at existing files', async () => {
   const manifest = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
   assert.equal(manifest.name, '@local/dsh-skills-console');
-  assert.equal(manifest.engines.dsh, '^0.3.0-rc.3');
+  assert.equal(manifest.version, '0.4.0-alpha.2');
+  assert.equal(manifest.engines.dsh, '^0.4.0-alpha.2');
   assert.equal(manifest.dsh.bundle.patch, './cordis.patch.yml');
   assert.equal(manifest.dsh.client.platform, 'web');
   assert.equal(manifest.exports['./client'], './client.js');

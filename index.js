@@ -44,9 +44,31 @@ export function apply(ctx, config = {}) {
         if (!registry || typeof registry.list !== 'function') return [];
         const list = registry.list();
         if (!Array.isArray(list)) return [];
-        return list
-          .filter((w) => w && typeof w.path === 'string' && w.path !== '')
-          .map((w) => ({ path: w.path, title: typeof w.title === 'string' ? w.title : '' }));
+        // DSH 0.4.0-alpha.1+ Workspace has no path/directory/root: the project root is the
+        // main directory of defaultEnvironmentId, read synchronously from the registry's
+        // environments store. Older hosts (<= 0.3.0-rc.5) lack that store and keep exposing
+        // the legacy path fields, which are used only as a fallback.
+        const environments = registry.environments;
+        const rootOf = (w) => {
+          const id = w.defaultEnvironmentId;
+          if (typeof id === 'string' && id !== '' && environments && typeof environments.mainDirectory === 'function') {
+            try {
+              const main = environments.mainDirectory(id);
+              if (typeof main === 'string' && main !== '') return main;
+            } catch {
+              // Unknown or unreadable environment: fall through to the legacy fallback.
+            }
+          }
+          const legacy = w.path ?? w.directory ?? w.root;
+          return typeof legacy === 'string' && legacy !== '' ? legacy : undefined;
+        };
+        const workspaces = [];
+        for (const w of list) {
+          if (!w) continue;
+          const root = rootOf(w);
+          if (root !== undefined) workspaces.push({ path: root, title: typeof w.title === 'string' ? w.title : '' });
+        }
+        return workspaces;
       } catch {
         return [];
       }

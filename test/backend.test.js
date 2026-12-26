@@ -2266,7 +2266,19 @@ test('index: apply registers the prefix route and reads optional services lazily
       assert.equal(r.json.skills.length, 0);
 
       // Services activate later: the handler looks them up through ctx.get on every call.
-      services.workspaceRegistry = { list: () => [{ path: ws, title: 'WS' }] };
+      // DSH 0.4.0-alpha.2 Workspace: no path/directory/root. The root is read from
+      // registry.environments.mainDirectory(defaultEnvironmentId), synchronously.
+      let mainDirectoryArg;
+      services.workspaceRegistry = {
+        list: () => [{ id: 'ws-1', title: 'WS', defaultEnvironmentId: 'env-ws' }],
+        environments: {
+          mainDirectory: (id) => {
+            mainDirectoryArg = id;
+            if (id !== 'env-ws') throw new Error('EnvironmentUnknownError');
+            return ws;
+          },
+        },
+      };
       services.skills = {
         snapshot: async ({ cwd }) => ({
           skills:
@@ -2303,6 +2315,7 @@ test('index: apply registers the prefix route and reads optional services lazily
       assert.equal(proj.source, 'project-dsh');
       assert.equal(proj.origin, 'workspace');
       assert.deepEqual(proj.workspace, { path: ws, title: 'WS' });
+      assert.equal(mainDirectoryArg, 'env-ws', 'workspace root must come from environments.mainDirectory(defaultEnvironmentId)');
       const virt = r.json.skills.find((s) => s.name === 'idx-virtual');
       assert.equal(virt.kind, 'virtual');
       assert.equal(virt.readOnly, true);
@@ -2310,6 +2323,15 @@ test('index: apply registers the prefix route and reads optional services lazily
       const vr = await httpRequest(served.base, { path: '/skills-console/api/detail?id=' + encodeURIComponent(virt.id) });
       assert.equal(vr.status, 200);
       assert.equal(vr.json.skill.body, 'Virtual body via index');
+
+      // Older hosts (<= 0.3.0-rc.5) lack the environments store; legacy workspace.path still works.
+      services.workspaceRegistry = { list: () => [{ path: ws, title: 'WS-legacy' }] };
+      r = await httpRequest(served.base, { path: '/skills-console/api/state' });
+      assert.equal(r.status, 200);
+      const legacyProj = r.json.skills.find((s) => s.name === 'idx-project');
+      assert.ok(legacyProj, 'legacy workspace.path must still expose project skill sources');
+      assert.equal(legacyProj.source, 'project-dsh');
+      assert.deepEqual(legacyProj.workspace, { path: ws, title: 'WS-legacy' });
 
       // Save through the handler lands in the configured library directory.
       r = await httpRequest(served.base, {

@@ -3867,30 +3867,15 @@ window.__ModuleLoader__.load({
         key: PANEL_ID,
         locale: NS,
       }, SkillsConsolePage));
-      ctx.slots.inject('sidebar.panellist', () => {
-        let dispose = null;
-        const sync = () => {
-          const managed = typeof window !== 'undefined' && window.__DSH_WORKBENCH_ACTIVE__ === true;
-          if (managed) {
-            if (dispose) { try { dispose(); } catch {} dispose = null; }
-          } else if (dispose === null) {
-            dispose = ctx.slots.register({
-              name: 'sidebar.panellist',
-              id: PANEL_ID,
-              order: 5,
-              label: () => t('panel.label'),
-              locale: NS,
-            }, SkillsPanelIcon);
-          }
-        };
-        const onPresence = () => sync();
-        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('dsh-workbench:presence', onPresence);
-        sync();
-        return () => {
-          if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') window.removeEventListener('dsh-workbench:presence', onPresence);
-          if (dispose) { try { dispose(); } catch {} dispose = null; }
-        };
-      });
+      // Keep the standalone launcher registered even while Workbench is active.
+      // Workbench additionally links to the same main panel from its home card.
+      ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
+        name: 'sidebar.panellist',
+        id: PANEL_ID,
+        order: 5,
+        label: () => t('panel.label'),
+        locale: NS,
+      }, SkillsPanelIcon));
     }
 
     const plugin = {
