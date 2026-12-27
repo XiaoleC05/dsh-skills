@@ -1,5 +1,12 @@
 # 变更日志
 
+## 0.2.3 — 2026-12-28
+
+- 适配 DSH `0.4.0-rc.1`：`package.json` 的 `engines.dsh` 由 `^0.3.0-rc.5` 改为 `^0.4.0-rc.1`（#15），接受当前 `0.4.0-rc.1` 与正式 `0.4.0`，不再声明兼容 `0.3.x` 预发布；manifest 契约测试同步。需要 DSH `0.3.0-rc.5` 的用户继续使用 `0.2.2`。
+- 对照安装内 v0.4.0-alpha.1 / alpha.2 / alpha.3 升级指南与 0.4.0-rc.1 官方源码完成只读审计：Workspace 已通过 `workspaceRegistry.environments.mainDirectory(defaultEnvironmentId)` 读取主目录并保留 legacy 回退（`index.js`，后端测试已覆盖）；能力目录/策略、`agent/pre-step` 过滤与 `ctx.tools.guard`、`webServer` 路由、`configEditor`/`loader` 的 MCP 行、client `main` / `sidebar.panellist` 槽位与 locale API 在 0.4.0-rc.1 均保持兼容，无需源码改动。
+- 验证：在 Node.js 22 运行全套 65 个测试通过（65 pass / 0 fail）；`node --check client.js`、`node --check index.js` 通过；用安装目录内真实的 `@deepseek-ai/dsh-app-boot@0.4.0-rc.1` `evaluatePluginCompatibility` 核对本版 manifest，runtime `0.4.0-rc.1` 与 `0.4.0` 均为 `COMPATIBLE`。未创建 GitHub Release/tag，未修改本机 profile 或 DSH 安装目录。
+- 文档与发版元数据：`package.json` 版本升为 `0.2.3`，README 兼容基线与发布说明同步；`docs/VERIFICATION.md` 保留为历史记录。
+
 ## 0.2.2 — 2026-12-26
 
 - 本版以 DSH `0.3.0-rc.5` 为适配基线，`engines.dsh` 为 `^0.3.0-rc.5`，包名保持 `@local/dsh-skills-console`、无运行时依赖。此前误发的 `0.4.0-alpha.2` 仅保留为不可变历史制品，不应用于 rc.5，请使用本版 `skills-v0.2.2` / `local-dsh-skills-console-0.2.2.tgz`。
