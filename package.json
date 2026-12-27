@@ -34,7 +34,7 @@
     "LICENSE"
   ],
   "engines": {
-    "dsh": "^0.3.0-rc.5"
+    "dsh": "^0.4.0-rc.1"
   },
   "dsh": {
     "bundle": {
