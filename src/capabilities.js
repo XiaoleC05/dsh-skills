@@ -1,4 +1,4 @@
-// Skill and MCP capability control plane.
+// Skill capability control plane.
 // Scans local sources, resolves per-engine cells and persists sparse overrides in
 // <storageDir>/policy.json plus the secret-free <storageDir>/catalog.json snapshot.
 import { promises as fsp } from 'node:fs';
@@ -20,22 +20,21 @@ export { ENGINES, ENGINE_IDS, ENGINE_BY_ID };
  * Central per-engine control policy.
  * - externalSkills: whether external-origin file skills can be exposed to the engine.
  * - nativeSkills: whether the engine's own native skill bindings are visible.
- * - nativeMcp: whether the engine's own native MCP config is visible (owner only).
  * - nativeUncontrollable: native discovery cannot be isolated for these adapters, so the
  *   owning cell stays visible but cannot be toggled (ACP engines).
  */
 export const ENGINE_CONTROL = Object.freeze({
-  dsh: Object.freeze({ nativeSkills: true, nativeMcp: true, nativeUncontrollable: false, externalSkills: false }),
-  'claude-code': Object.freeze({ nativeSkills: true, nativeMcp: true, nativeUncontrollable: false, externalSkills: true }),
-  codex: Object.freeze({ nativeSkills: true, nativeMcp: true, nativeUncontrollable: false, externalSkills: true }),
-  pi: Object.freeze({ nativeSkills: true, nativeMcp: true, nativeUncontrollable: false, externalSkills: true }),
-  antigravity: Object.freeze({ nativeSkills: true, nativeMcp: true, nativeUncontrollable: true, externalSkills: true }),
-  'grok-build': Object.freeze({ nativeSkills: true, nativeMcp: true, nativeUncontrollable: true, externalSkills: true }),
-  opencode: Object.freeze({ nativeSkills: true, nativeMcp: true, nativeUncontrollable: true, externalSkills: true }),
-  'kimi-code': Object.freeze({ nativeSkills: true, nativeMcp: true, nativeUncontrollable: true, externalSkills: true }),
-  zcode: Object.freeze({ nativeSkills: true, nativeMcp: true, nativeUncontrollable: true, externalSkills: true }),
-  'oh-my-pi': Object.freeze({ nativeSkills: true, nativeMcp: true, nativeUncontrollable: true, externalSkills: true }),
-  'minimax-code': Object.freeze({ nativeSkills: true, nativeMcp: true, nativeUncontrollable: true, externalSkills: true }),
+  dsh: Object.freeze({ nativeSkills: true, nativeUncontrollable: false, externalSkills: false }),
+  'claude-code': Object.freeze({ nativeSkills: true, nativeUncontrollable: false, externalSkills: true }),
+  codex: Object.freeze({ nativeSkills: true, nativeUncontrollable: false, externalSkills: true }),
+  pi: Object.freeze({ nativeSkills: true, nativeUncontrollable: false, externalSkills: true }),
+  antigravity: Object.freeze({ nativeSkills: true, nativeUncontrollable: true, externalSkills: true }),
+  'grok-build': Object.freeze({ nativeSkills: true, nativeUncontrollable: true, externalSkills: true }),
+  opencode: Object.freeze({ nativeSkills: true, nativeUncontrollable: true, externalSkills: true }),
+  'kimi-code': Object.freeze({ nativeSkills: true, nativeUncontrollable: true, externalSkills: true }),
+  zcode: Object.freeze({ nativeSkills: true, nativeUncontrollable: true, externalSkills: true }),
+  'oh-my-pi': Object.freeze({ nativeSkills: true, nativeUncontrollable: true, externalSkills: true }),
+  'minimax-code': Object.freeze({ nativeSkills: true, nativeUncontrollable: true, externalSkills: true }),
 });
 
 const ENGINE_ORDER = new Map(ENGINE_IDS.map((id, index) => [id, index]));
@@ -75,15 +74,16 @@ function clonePolicy(policy) {
     const entry = engines[engine];
     if (!isPlainObject(entry)) continue;
     const target = {};
-    for (const storeKey of ['skills', 'mcp']) {
-      const map = entry[storeKey];
-      if (!isPlainObject(map)) continue;
+    const map = entry.skills;
+    if (isPlainObject(map)) {
       const keys = Object.keys(map)
         .filter((key) => typeof map[key] === 'boolean' && !['__proto__', 'constructor', 'prototype'].includes(key))
         .sort(cmpStr);
-      if (keys.length === 0) continue;
-      target[storeKey] = {};
-      for (const key of keys) target[storeKey][key] = map[key];
+      if (keys.length > 0) {
+        const bucket = {};
+        for (const key of keys) bucket[key] = map[key];
+        target.skills = bucket;
+      }
     }
     if (Object.keys(target).length > 0) out.engines[engine] = target;
   }
@@ -135,8 +135,7 @@ function uniqueId(base, used, suffixFactory) {
   return candidate;
 }
 
-function resolveCells(kind, variantId, maps, policy) {
-  const storeKey = kind === 'skill' ? 'skills' : 'mcp';
+function resolveCells(variantId, maps, policy) {
   const overrideMap = policy && isPlainObject(policy.engines) ? policy.engines : {};
   const cells = {};
   for (const engine of ENGINE_IDS) {
@@ -144,8 +143,8 @@ function resolveCells(kind, variantId, maps, policy) {
     const controllable = supported && maps.controllable[engine] === true;
     const baseline = supported && maps.baseline[engine] === true;
     const rawOverride =
-      controllable && overrideMap[engine] && isPlainObject(overrideMap[engine][storeKey])
-        ? overrideMap[engine][storeKey][variantId]
+      controllable && overrideMap[engine] && isPlainObject(overrideMap[engine].skills)
+        ? overrideMap[engine].skills[variantId]
         : undefined;
     const overridden = controllable && typeof rawOverride === 'boolean';
     const enabled = controllable ? (overridden ? rawOverride : baseline) : baseline;
@@ -259,7 +258,7 @@ function buildSkillModel(rawSkills, policy) {
       }
 
       const maps = { supported, controllable, baseline, uncontrollableReason };
-      const cells = resolveCells('skill', id, maps, policy);
+      const cells = resolveCells(id, maps, policy);
       const variant = {
         id,
         name,
@@ -293,117 +292,9 @@ function buildSkillModel(rawSkills, policy) {
   return { groups, flatVariants, internal };
 }
 
-// ---------------------------------------------------------------- MCP model
-
-function buildMcpModel(rawMcp, policy) {
-  const items = [];
-  const seen = new Set();
-  for (const item of Array.isArray(rawMcp) ? rawMcp : []) {
-    if (!isPlainObject(item)) continue;
-    if (typeof item.name !== 'string' || item.name.trim() === '') continue;
-    if (typeof item.fingerprint !== 'string' || item.fingerprint === '') continue;
-    const key = [item.engine, item.source || '', item.label || '', item.path || '', item.name.toLowerCase(), item.fingerprint].join('\0');
-    if (seen.has(key)) continue;
-    seen.add(key);
-    items.push(item);
-  }
-
-  const groupMap = new Map();
-  for (const item of items) {
-    const lname = item.name.toLowerCase();
-    let group = groupMap.get(lname);
-    if (!group) groupMap.set(lname, (group = { lname, items: [] }));
-    group.items.push(item);
-  }
-
-  const groups = [];
-  const flatVariants = [];
-  const internal = new Map();
-  const usedIds = new Set();
-
-  for (const group of [...groupMap.values()].sort((a, b) => cmpStr(a.lname, b.lname))) {
-    const byFp = new Map();
-    for (const item of group.items) {
-      let entry = byFp.get(item.fingerprint);
-      if (!entry) byFp.set(item.fingerprint, (entry = { fingerprint: item.fingerprint, items: [] }));
-      entry.items.push(item);
-    }
-    const entries = [...byFp.values()].sort((a, b) => {
-      const ad = a.items.some((item) => item.origin === 'dsh') ? 0 : 1;
-      const bd = b.items.some((item) => item.origin === 'dsh') ? 0 : 1;
-      return ad - bd || cmpStr(a.fingerprint, b.fingerprint);
-    });
-
-    const variants = [];
-    for (const entry of entries) {
-      const sorted = sortItems(entry.items);
-      const dshItems = sorted.filter((item) => item.origin === 'dsh');
-      const origin = dshItems.length > 0 ? 'dsh' : 'external';
-      const name = (dshItems[0] || sorted[0]).name;
-      const transport = (dshItems[0] || sorted[0]).transport || 'unknown';
-      const baseline = {};
-      const controllable = {};
-      const supported = {};
-      const uncontrollableReason = {};
-      for (const engine of ENGINE_IDS) {
-        const control = ENGINE_CONTROL[engine];
-        if (origin === 'dsh') {
-          supported[engine] = true;
-          // DSH MCP tools are filtered by the loopback bridge (and by the Host guard for native
-          // sessions), independent of whether the config row came from a bundle.
-          controllable[engine] = true;
-          baseline[engine] = true;
-          if (!controllable[engine]) uncontrollableReason[engine] = 'not_controllable';
-          continue;
-        }
-        const local = sorted.filter((item) => item.engine === engine);
-        supported[engine] = local.length > 0 && control.nativeMcp === true;
-        if (!supported[engine]) {
-          controllable[engine] = false;
-          baseline[engine] = false;
-          continue;
-        }
-        baseline[engine] = local.some((item) => item.defaultEnabled === true);
-        if (control.nativeUncontrollable) {
-          controllable[engine] = false;
-          uncontrollableReason[engine] = 'native-discovery';
-        } else {
-          controllable[engine] = true;
-        }
-      }
-
-      const id = uniqueId(`mc_${entry.fingerprint}`, usedIds, (attempt) => `${sha256Hex(group.lname).slice(0, 8)}${attempt > 0 ? `_${attempt + 1}` : ''}`);
-      const maps = { supported, controllable, baseline, uncontrollableReason };
-      const cells = resolveCells('mcp', id, maps, policy);
-      const variant = {
-        id,
-        name,
-        transport,
-        fingerprint: entry.fingerprint,
-        origin,
-        bindings: sorted.map(publicBinding),
-        engines: cells,
-      };
-      variants.push(variant);
-      flatVariants.push(variant);
-      internal.set(id, { kind: 'mcp', id, name, baseline, cells });
-    }
-
-    groups.push({
-      id: `mcp:${group.lname}`,
-      name: variants[0]?.name || group.lname,
-      conflict: variants.length > 1,
-      duplicateCount: variants.reduce((sum, variant) => sum + variant.bindings.length, 0),
-      variants,
-    });
-  }
-
-  return { groups, flatVariants, internal };
-}
-
 // ---------------------------------------------------------------- summary / model
 
-function buildSummary(skillGroups, mcpGroups) {
+function buildSummary(skillGroups) {
   const summarize = (groups) => {
     let variants = 0;
     let conflicts = 0;
@@ -424,37 +315,30 @@ function buildSummary(skillGroups, mcpGroups) {
   };
   const engines = {};
   for (const engine of ENGINE_IDS) {
-    const counts = (groups) => {
-      let supported = 0;
-      let controllable = 0;
-      let enabled = 0;
-      for (const group of groups) {
-        for (const variant of group.variants) {
-          const cell = variant.engines[engine];
-          if (cell.supported) supported++;
-          if (cell.controllable) controllable++;
-          if (cell.enabled) enabled++;
-        }
+    let supported = 0;
+    let controllable = 0;
+    let enabled = 0;
+    for (const group of skillGroups) {
+      for (const variant of group.variants) {
+        const cell = variant.engines[engine];
+        if (cell.supported) supported++;
+        if (cell.controllable) controllable++;
+        if (cell.enabled) enabled++;
       }
-      return { supported, controllable, enabled };
-    };
-    engines[engine] = { skills: counts(skillGroups), mcp: counts(mcpGroups) };
+    }
+    engines[engine] = { supported, controllable, enabled };
   }
-  return { skills: summarize(skillGroups), mcp: summarize(mcpGroups), engines };
+  return { skills: summarize(skillGroups), engines };
 }
 
 function buildModel(collected, policy) {
   const skills = buildSkillModel(collected?.skills, policy);
-  const mcp = buildMcpModel(collected?.mcp, policy);
-  const summary = buildSummary(skills.groups, mcp.groups);
+  const summary = buildSummary(skills.groups);
   const internal = new Map();
   for (const [id, entry] of skills.internal) internal.set(`skill:${id}`, entry);
-  for (const [id, entry] of mcp.internal) internal.set(`mcp:${id}`, entry);
   return {
     skillGroups: skills.groups,
-    mcpGroups: mcp.groups,
     skillVariants: skills.flatVariants,
-    mcpVariants: mcp.flatVariants,
     internal,
     summary,
   };
@@ -468,7 +352,6 @@ function buildCatalog(model, policy, generatedAt) {
     updatedAt: generatedAt,
     engines: cloneEngines(),
     skills: model.skillVariants,
-    mcp: model.mcpVariants,
     summary: model.summary,
   };
 }
@@ -479,7 +362,6 @@ function catalogResponse(model, policy, generatedAt, storageDir) {
     storageDir,
     engines: cloneEngines(),
     skills: model.skillGroups,
-    mcp: model.mcpGroups,
     policy: clonePolicy(policy),
     summary: model.summary,
   };
@@ -504,8 +386,8 @@ async function renameWithRetry(from, to, attempts = 8) {
 
 function validateToggleInput(input) {
   if (!isPlainObject(input)) throw new SkillConsoleError(400, 'invalid_request', 'Request body must be a JSON object');
-  if (input.kind !== 'skill' && input.kind !== 'mcp') {
-    throw new SkillConsoleError(400, 'invalid_request', '"kind" must be "skill" or "mcp"');
+  if (input.kind !== 'skill') {
+    throw new SkillConsoleError(400, 'invalid_request', '"kind" must be "skill"');
   }
   if (typeof input.variantId !== 'string' || input.variantId.trim() === '') {
     throw new SkillConsoleError(400, 'invalid_request', '"variantId" is required');
@@ -546,7 +428,6 @@ export class CapabilityService {
       this.dshProfileDir = null;
     }
     this.getDshState = typeof opts.getDshState === 'function' ? opts.getDshState : null;
-    this.getDshMcp = typeof opts.getDshMcp === 'function' ? opts.getDshMcp : null;
     this.logger = opts.logger || null;
     this._now = typeof opts.now === 'function' ? opts.now : () => new Date();
     this._queue = Promise.resolve();
@@ -616,7 +497,6 @@ export class CapabilityService {
   async _collect() {
     return collectAllSources({
       getDshState: this.getDshState,
-      getDshMcp: this.getDshMcp,
       engineRoots: this.engineRoots,
       env: this.env,
       home: this.home,
@@ -668,7 +548,7 @@ export class CapabilityService {
       throw new SkillConsoleError(400, 'not_controllable', `This ${params.kind} cannot be toggled for engine "${params.engine}"`);
     }
 
-    const storeKey = params.kind === 'skill' ? 'skills' : 'mcp';
+    const storeKey = 'skills';
     const before = clonePolicy(policy);
     const next = clonePolicy(policy);
     const baseline = entry.baseline[params.engine] === true;

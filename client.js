@@ -147,12 +147,10 @@ window.__ModuleLoader__.load({
       "view.library": "技能库",
       "view.capabilities": "统一能力",
       "cap.title": "统一能力",
-      "cap.subtitle": "管理技能与 MCP 在各引擎中的启用状态。改动只保存开关策略，不会修改来源文件、凭据或环境变量。",
+      "cap.subtitle": "管理技能在各引擎中的启用状态。改动只保存开关策略，不会修改来源文件、凭据或环境变量。",
       "cap.baseline": "基线说明：首次读取会保留每个引擎当前生效的集合作为基线。只有你改动的开关会被保存；把开关恢复为基线值后，改动记录会自动清除。",
       "cap.refresh": "刷新能力",
-      "cap.kind.label": "能力类型",
       "cap.kind.skill": "技能",
-      "cap.kind.mcp": "MCP",
       "cap.search.placeholder": "搜索名称、描述、路径或绑定…",
       "cap.search.label": "搜索能力",
       "cap.engine.label": "引擎视图",
@@ -183,10 +181,8 @@ window.__ModuleLoader__.load({
       "cap.badge.readonly": "只读",
       "cap.variant.title": "变体 {index}",
       "cap.variant.hash": "内容哈希",
-      "cap.variant.fingerprint": "指纹",
       "cap.variant.description": "描述",
       "cap.variant.noDescription": "（没有描述）",
-      "cap.variant.mcpNote": "MCP 变体不含描述，用传输方式和指纹区分。",
       "cap.variant.bindings": "绑定",
       "cap.variant.noBindings": "没有引擎绑定记录。",
       "cap.variant.enginesTitle": "引擎状态",
@@ -204,11 +200,9 @@ window.__ModuleLoader__.load({
       "cap.reason.nativeDiscovery": "该引擎会自行发现这个原生项，当前版本无法从控制台开启或关闭它。",
       "cap.reason.unknown": "没有这个引擎的状态信息。",
       "cap.welcome.title": "选择一个能力查看各引擎状态",
-      "cap.welcome.body": "左侧按名称列出技能或 MCP。选择后可以查看每个变体的绑定、基线、当前状态与改动；在具体引擎视图中切换开关，或从只读矩阵点进某个引擎。",
+      "cap.welcome.body": "左侧按名称列出技能。选择后可以查看每个变体的绑定、基线、当前状态与改动；在具体引擎视图中切换开关，或从只读矩阵点进某个引擎。",
       "cap.empty.skills.title": "还没有可管理的技能",
       "cap.empty.skills.body": "当前目录里没有发现技能。刷新后再试。",
-      "cap.empty.mcp.title": "还没有可管理的 MCP 服务",
-      "cap.empty.mcp.body": "当前目录里没有发现 MCP 服务。刷新后再试。",
       "cap.empty.engine.title": "“{engine}”下没有可用的{kind}",
       "cap.empty.engine.body": "当前目录里的{kind}都不受 {engine} 支持。切回“全部引擎（只读）”可查看只读矩阵。",
       "cap.empty.engine.action": "查看全部引擎",
@@ -405,12 +399,10 @@ window.__ModuleLoader__.load({
       "view.library": "Skills",
       "view.capabilities": "Unified capabilities",
       "cap.title": "Unified capabilities",
-      "cap.subtitle": "Manage which skills and MCP servers are enabled in each engine. Changes only store toggle policy; source files, credentials, and environment variables are never modified.",
+      "cap.subtitle": "Manage which skills are enabled in each engine. Changes only store toggle policy; source files, credentials, and environment variables are never modified.",
       "cap.baseline": "Baseline: the first read keeps each engine’s currently effective set as its baseline. Only switches you change are stored; returning a switch to its baseline value clears the override.",
       "cap.refresh": "Refresh capabilities",
-      "cap.kind.label": "Capability kind",
       "cap.kind.skill": "Skills",
-      "cap.kind.mcp": "MCP",
       "cap.search.placeholder": "Search name, description, path, or binding…",
       "cap.search.label": "Search capabilities",
       "cap.engine.label": "Engine view",
@@ -441,10 +433,8 @@ window.__ModuleLoader__.load({
       "cap.badge.readonly": "Read-only",
       "cap.variant.title": "Variant {index}",
       "cap.variant.hash": "Content hash",
-      "cap.variant.fingerprint": "Fingerprint",
       "cap.variant.description": "Description",
       "cap.variant.noDescription": "(No description)",
-      "cap.variant.mcpNote": "MCP variants have no description; transport and fingerprint identify them.",
       "cap.variant.bindings": "Bindings",
       "cap.variant.noBindings": "No engine bindings recorded.",
       "cap.variant.enginesTitle": "Engine status",
@@ -462,11 +452,9 @@ window.__ModuleLoader__.load({
       "cap.reason.nativeDiscovery": "This engine discovers this native item by itself; this version cannot turn it on or off from the console.",
       "cap.reason.unknown": "No status is available for this engine.",
       "cap.welcome.title": "Pick a capability to inspect engine status",
-      "cap.welcome.body": "The left list groups skills or MCP servers by name. Select one to see each variant’s bindings, baseline, current state, and changes; toggle in a specific engine view or jump to an engine from the read-only matrix.",
+      "cap.welcome.body": "The left list groups skills by name. Select one to see each variant’s bindings, baseline, current state, and changes; toggle in a specific engine view or jump to an engine from the read-only matrix.",
       "cap.empty.skills.title": "No skills to manage yet",
       "cap.empty.skills.body": "No skills were found in the current catalog. Refresh to check again.",
-      "cap.empty.mcp.title": "No MCP servers to manage yet",
-      "cap.empty.mcp.body": "No MCP servers were found in the current catalog. Refresh to check again.",
       "cap.empty.engine.title": "No {kind} available for {engine}",
       "cap.empty.engine.body": "No {kind} in the current catalog is available to {engine}. Switch back to “All engines (read-only)” for the read-only matrix.",
       "cap.empty.engine.action": "View all engines",
@@ -2225,7 +2213,7 @@ window.__ModuleLoader__.load({
 
 
       function capabilityCellKey(kind, variantId, engine) {
-        return [kind === 'mcp' ? 'mcp' : 'skill', String(variantId == null ? '' : variantId), String(engine == null ? '' : engine)].join('|');
+        return ['skill', String(variantId == null ? '' : variantId), String(engine == null ? '' : engine)].join('|');
       }
 
       function capabilityDomId(value) {
@@ -2235,7 +2223,7 @@ window.__ModuleLoader__.load({
       // Only these four keys ever leave the client for the toggle route.
       function buildToggleRequest(kind, variantId, engine, enabled) {
         return {
-          kind: kind === 'mcp' ? 'mcp' : 'skill',
+          kind: 'skill',
           variantId: String(variantId == null ? '' : variantId),
           engine: String(engine == null ? '' : engine),
           enabled: Boolean(enabled),
@@ -2293,16 +2281,15 @@ window.__ModuleLoader__.load({
         return Object.assign({}, source, {
           engines: capabilityEngines(source),
           skills: Array.isArray(source.skills) ? source.skills : [],
-          mcp: Array.isArray(source.mcp) ? source.mcp : [],
           summary: source.summary && typeof source.summary === 'object' && !Array.isArray(source.summary) ? source.summary : {},
         });
       }
 
-      // A toggle response replaces the whole catalog. Anything without the three
-      // catalog arrays is rejected so the previous state stays on screen.
+      // A toggle response replaces the whole catalog. Anything without the catalog
+      // arrays is rejected so the previous state stays on screen.
       function applyCapabilitiesToggle(previous, payload) {
         const caps = payload && payload.capabilities;
-        if (!caps || typeof caps !== 'object' || !Array.isArray(caps.engines) || !Array.isArray(caps.skills) || !Array.isArray(caps.mcp)) return previous;
+        if (!caps || typeof caps !== 'object' || !Array.isArray(caps.engines) || !Array.isArray(caps.skills)) return previous;
         return normalizeCapabilitiesPayload(Object.assign({}, previous || {}, caps));
       }
 
@@ -2319,8 +2306,6 @@ window.__ModuleLoader__.load({
           push(variant.name);
           push(variant.description);
           push(variant.hash);
-          push(variant.fingerprint);
-          push(variant.transport);
           push(variant.origin);
           push(variant.path);
           const bindings = Array.isArray(variant.bindings) ? variant.bindings : [];
@@ -2568,8 +2553,6 @@ window.__ModuleLoader__.load({
       // all-engine matrix or the switch for the chosen engine.
       function CapabilityVariantCard(props) {
         const t = props.t;
-        const kind = props.kind === 'mcp' ? 'mcp' : 'skill';
-        const isMcp = kind === 'mcp';
         const group = props.group || {};
         const variant = props.variant || {};
         const index = typeof props.index === 'number' ? props.index : 0;
@@ -2577,16 +2560,15 @@ window.__ModuleLoader__.load({
         const chosen = props.engine || null;
         const pending = props.pending || EMPTY_PENDING;
         const variantEngines = variant.engines && typeof variant.engines === 'object' ? variant.engines : {};
-        const variantId = variant.id || (isMcp ? variant.fingerprint : variant.hash) || ('variant-' + index);
+        const variantId = variant.id || variant.hash || ('variant-' + index);
         const fallbackEngines = Object.keys(variantEngines).map((id) => ({ id, name: id }));
         const cells = engines.length > 0 ? engines : fallbackEngines;
         const stats = capabilityVariantStats(variant);
-        const fingerprint = (isMcp ? variant.fingerprint : variant.hash) || '';
+        const fingerprint = variant.hash || '';
         const title = variant.name || group.name || variantId;
 
         const headBadges = [];
         if (variant.origin) headBadges.push(h(Badge, { key: 'origin' }, capabilityOriginLabel(t, variant.origin)));
-        if (isMcp && variant.transport) headBadges.push(h(Badge, { key: 'transport', tone: 'accent' }, String(variant.transport)));
         // With a concrete engine chosen, report that engine's cell only.
         let headSupported = true;
         let headOverridden = stats.overridden;
@@ -2600,14 +2582,12 @@ window.__ModuleLoader__.load({
           else headBadges.push(h(Badge, { key: 'baseline', tone: 'quiet' }, t('cap.badge.baseline')));
         }
 
-        const description = isMcp
-          ? t('cap.variant.mcpNote')
-          : (variant.description || group.description || '');
+        const description = variant.description || group.description || '';
         const descriptionNode = h(
           'div',
           { className: 'skc-capSection' },
           h('p', { className: 'skc-sectionLabel' }, t('cap.variant.description')),
-          h('p', { className: classNames('skc-detailText', !isMcp && !description && 'skc-capMuted') }, description || t('cap.variant.noDescription')),
+          h('p', { className: classNames('skc-detailText', !description && 'skc-capMuted') }, description || t('cap.variant.noDescription')),
         );
 
         const bindings = Array.isArray(variant.bindings) ? variant.bindings.filter(Boolean) : [];
@@ -2706,7 +2686,7 @@ window.__ModuleLoader__.load({
           const engineInfo = chosen;
           const engineTitle = engineInfo.name || engineInfo.id;
           const cell = variantEngines[engineInfo.id];
-          const key = capabilityCellKey(kind, variantId, engineInfo.id);
+          const key = capabilityCellKey('skill', variantId, engineInfo.id);
           const isPending = Boolean(pending[key]);
           const supported = Boolean(cell && cell.supported === true);
           const togglable = capabilityCellTogglable(cell);
@@ -2726,7 +2706,7 @@ window.__ModuleLoader__.load({
             disabled: !togglable || isPending,
             onClick: () => {
               if (!togglable || isPending) return;
-              props.onToggle(kind, variantId, engineInfo.id, !enabledNow, group.name || variant.name || variantId, engineTitle);
+              props.onToggle('skill', variantId, engineInfo.id, !enabledNow, group.name || variant.name || variantId, engineTitle);
             },
           };
           if (reason) toggleProps['aria-describedby'] = reasonId;
@@ -2782,7 +2762,7 @@ window.__ModuleLoader__.load({
               h(
                 'span',
                 { className: 'skc-mono skc-variantHash' },
-                (isMcp ? t('cap.variant.fingerprint') : t('cap.variant.hash')) + ' · ' + (fingerprint || '—'),
+                t('cap.variant.hash') + ' · ' + (fingerprint || '—'),
               ),
             ),
             h('div', { className: 'skc-detailBadges' }, headBadges),
@@ -2820,13 +2800,12 @@ window.__ModuleLoader__.load({
         const t = props.t;
         const ctrl = props.controller || {};
         const data = ctrl.data || null;
-        const [kind, setKind] = useState('skill');
         const [query, setQuery] = useState('');
         const [selectedId, setSelectedId] = useState(null);
         const [engineChoice, setEngineChoice] = useState('all');
         const [quick, setQuick] = useState('all');
         const engines = useMemo(() => capabilityEngines(data), [data]);
-        const rawGroups = data ? (kind === 'mcp' ? data.mcp : data.skills) : EMPTY_SKILLS;
+        const rawGroups = data ? data.skills : EMPTY_SKILLS;
         const groups = Array.isArray(rawGroups) ? rawGroups : EMPTY_SKILLS;
         const activeEngineId = engineChoice !== 'all' && engines.some((item) => item.id === engineChoice) ? engineChoice : 'all';
         const activeEngine = activeEngineId === 'all' ? null : (engines.find((item) => item.id === activeEngineId) || null);
@@ -2834,10 +2813,6 @@ window.__ModuleLoader__.load({
         const searched = useMemo(() => filterCapabilityGroups(scopeGroups, query), [scopeGroups, query]);
         const filtered = useMemo(() => filterCapabilityGroupsByQuick(searched, quick, activeEngineId), [searched, quick, activeEngineId]);
         const quickCounts = useMemo(() => capabilityQuickCounts(scopeGroups, activeEngineId), [scopeGroups, activeEngineId]);
-        const kindCounts = useMemo(() => ({
-          skill: capabilityGroupsForEngine(data && data.skills, activeEngineId).length,
-          mcp: capabilityGroupsForEngine(data && data.mcp, activeEngineId).length,
-        }), [data, activeEngineId]);
         const selectedGroup = useMemo(() => {
           if (filtered.length === 0) return null;
           const found = filtered.find((item) => item && item.id === selectedId);
@@ -2853,12 +2828,6 @@ window.__ModuleLoader__.load({
         }, [activeEngineId]);
 
         const clearActionError = () => { if (typeof ctrl.clearActionError === 'function') ctrl.clearActionError(); };
-        const pickKind = (next) => {
-          if (next === kind) return;
-          setKind(next);
-          setSelectedId(null);
-          clearActionError();
-        };
         const pickGroup = (id) => { setSelectedId(id); clearActionError(); };
         const pickEngine = (id) => { setEngineChoice(id); clearActionError(); };
         const pickQuick = (next) => { setQuick(next); clearActionError(); };
@@ -2915,31 +2884,10 @@ window.__ModuleLoader__.load({
           }
         } else {
           const engineDisplayName = activeEngine ? activeEngine.name : activeEngineId;
-          const kindDisplayName = t('cap.kind.' + kind);
-          const kindTabs = [
-            { id: 'skill', label: t('cap.kind.skill'), count: kindCounts.skill },
-            { id: 'mcp', label: t('cap.kind.mcp'), count: kindCounts.mcp },
-          ];
+          const kindDisplayName = t('cap.kind.skill');
           const toolbar = h(
             'div',
             { className: 'skc-toolbar skc-capToolbar' },
-            h(
-              'div',
-              { className: 'skc-tabs', role: 'group', 'aria-label': t('cap.kind.label') },
-              kindTabs.map((tab) => h(
-                'button',
-                {
-                  key: tab.id,
-                  type: 'button',
-                  className: 'skc-tab',
-                  'aria-pressed': kind === tab.id ? 'true' : 'false',
-                  'data-skc-kind': tab.id,
-                  onClick: () => pickKind(tab.id),
-                },
-                h('span', null, tab.label),
-                h('span', { className: 'skc-tabCount' }, String(tab.count)),
-              )),
-            ),
             h(
               'div',
               { className: 'skc-capFilters' },
@@ -3024,9 +2972,9 @@ window.__ModuleLoader__.load({
             listBody = h(
               'div',
               { className: 'skc-listEmpty', 'data-skc-empty': 'none' },
-              h('span', { className: 'skc-listEmptyIcon' }, h(Icon, { name: kind === 'mcp' ? 'sliders' : 'spark', size: 18 })),
-              h('p', { className: 'skc-listEmptyTitle' }, t(kind === 'mcp' ? 'cap.empty.mcp.title' : 'cap.empty.skills.title')),
-              h('p', { className: 'skc-listEmptyBody' }, t(kind === 'mcp' ? 'cap.empty.mcp.body' : 'cap.empty.skills.body')),
+              h('span', { className: 'skc-listEmptyIcon' }, h(Icon, { name: 'spark', size: 18 })),
+              h('p', { className: 'skc-listEmptyTitle' }, t('cap.empty.skills.title')),
+              h('p', { className: 'skc-listEmptyBody' }, t('cap.empty.skills.body')),
             );
           } else if (scopeGroups.length === 0) {
             const engineEmptyVars = { engine: engineDisplayName, kind: kindDisplayName };
@@ -3060,16 +3008,7 @@ window.__ModuleLoader__.load({
                 const engineStats = activeEngineId === 'all' ? null : capabilityGroupEngineStats(group, activeEngineId);
                 const overriddenCount = engineStats ? engineStats.overridden : stats.overridden;
                 const duplicates = typeof group.duplicateCount === 'number' ? group.duplicateCount : variants.length;
-                let desc = '';
-                if (kind === 'mcp') {
-                  const transports = [];
-                  for (const variant of variants) {
-                    if (variant && variant.transport && transports.indexOf(variant.transport) === -1) transports.push(variant.transport);
-                  }
-                  desc = transports.join(' / ');
-                } else {
-                  desc = group.description || (variants[0] && variants[0].description) || '';
-                }
+                const desc = group.description || (variants[0] && variants[0].description) || '';
                 const badges = [];
                 if (group.conflict === true) badges.push(h(Badge, { key: 'conflict', tone: 'danger' }, t('cap.badge.conflict')));
                 if (variants.length > 1) badges.push(h(Badge, { key: 'variants' }, tr(t, 'cap.badge.variants', { count: variants.length })));
@@ -3093,7 +3032,7 @@ window.__ModuleLoader__.load({
                       'data-skc-group': group.id || '',
                       onClick: () => pickGroup(group.id || group.name),
                     },
-                    h('span', { className: 'skc-itemIcon skc-itemIcon--cap' }, h(Icon, { name: kind === 'mcp' ? 'sliders' : 'spark', size: 16 })),
+                    h('span', { className: 'skc-itemIcon skc-itemIcon--cap' }, h(Icon, { name: 'spark', size: 16 })),
                     h(
                       'span',
                       { className: 'skc-itemMain' },
@@ -3133,7 +3072,7 @@ window.__ModuleLoader__.load({
             const headerOverridden = activeEngineId === 'all' ? stats.overridden : capabilityGroupEngineStats(selectedGroup, activeEngineId).overridden;
             const duplicates = typeof selectedGroup.duplicateCount === 'number' ? selectedGroup.duplicateCount : variantList.length;
             const groupBadges = [];
-            groupBadges.push(h(Badge, { key: 'kind', tone: 'accent' }, t('cap.kind.' + kind)));
+            groupBadges.push(h(Badge, { key: 'kind', tone: 'accent' }, t('cap.kind.skill')));
             if (selectedGroup.conflict === true) groupBadges.push(h(Badge, { key: 'conflict', tone: 'danger' }, t('cap.badge.conflict')));
             if (variantList.length > 1) groupBadges.push(h(Badge, { key: 'variants' }, tr(t, 'cap.badge.variants', { count: variantList.length })));
             if (duplicates > 1) groupBadges.push(h(Badge, { key: 'duplicates', tone: 'quiet' }, tr(t, 'cap.badge.duplicates', { count: duplicates })));
@@ -3168,7 +3107,6 @@ window.__ModuleLoader__.load({
                   variantList.map((variant, index) => h(CapabilityVariantCard, {
                     key: variant.id || ('variant-' + index),
                     t,
-                    kind,
                     group: selectedGroup,
                     variant,
                     index,

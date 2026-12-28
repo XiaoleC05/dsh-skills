@@ -3,8 +3,6 @@ const { CapabilityVariantCard } = (() => {
   // all-engine matrix or the switch for the chosen engine.
   function CapabilityVariantCard(props) {
     const t = props.t;
-    const kind = props.kind === 'mcp' ? 'mcp' : 'skill';
-    const isMcp = kind === 'mcp';
     const group = props.group || {};
     const variant = props.variant || {};
     const index = typeof props.index === 'number' ? props.index : 0;
@@ -12,16 +10,15 @@ const { CapabilityVariantCard } = (() => {
     const chosen = props.engine || null;
     const pending = props.pending || EMPTY_PENDING;
     const variantEngines = variant.engines && typeof variant.engines === 'object' ? variant.engines : {};
-    const variantId = variant.id || (isMcp ? variant.fingerprint : variant.hash) || ('variant-' + index);
+    const variantId = variant.id || variant.hash || ('variant-' + index);
     const fallbackEngines = Object.keys(variantEngines).map((id) => ({ id, name: id }));
     const cells = engines.length > 0 ? engines : fallbackEngines;
     const stats = capabilityVariantStats(variant);
-    const fingerprint = (isMcp ? variant.fingerprint : variant.hash) || '';
+    const fingerprint = variant.hash || '';
     const title = variant.name || group.name || variantId;
 
     const headBadges = [];
     if (variant.origin) headBadges.push(h(Badge, { key: 'origin' }, capabilityOriginLabel(t, variant.origin)));
-    if (isMcp && variant.transport) headBadges.push(h(Badge, { key: 'transport', tone: 'accent' }, String(variant.transport)));
     // With a concrete engine chosen, report that engine's cell only.
     let headSupported = true;
     let headOverridden = stats.overridden;
@@ -35,14 +32,12 @@ const { CapabilityVariantCard } = (() => {
       else headBadges.push(h(Badge, { key: 'baseline', tone: 'quiet' }, t('cap.badge.baseline')));
     }
 
-    const description = isMcp
-      ? t('cap.variant.mcpNote')
-      : (variant.description || group.description || '');
+    const description = variant.description || group.description || '';
     const descriptionNode = h(
       'div',
       { className: 'skc-capSection' },
       h('p', { className: 'skc-sectionLabel' }, t('cap.variant.description')),
-      h('p', { className: classNames('skc-detailText', !isMcp && !description && 'skc-capMuted') }, description || t('cap.variant.noDescription')),
+      h('p', { className: classNames('skc-detailText', !description && 'skc-capMuted') }, description || t('cap.variant.noDescription')),
     );
 
     const bindings = Array.isArray(variant.bindings) ? variant.bindings.filter(Boolean) : [];
@@ -141,7 +136,7 @@ const { CapabilityVariantCard } = (() => {
       const engineInfo = chosen;
       const engineTitle = engineInfo.name || engineInfo.id;
       const cell = variantEngines[engineInfo.id];
-      const key = capabilityCellKey(kind, variantId, engineInfo.id);
+      const key = capabilityCellKey('skill', variantId, engineInfo.id);
       const isPending = Boolean(pending[key]);
       const supported = Boolean(cell && cell.supported === true);
       const togglable = capabilityCellTogglable(cell);
@@ -161,7 +156,7 @@ const { CapabilityVariantCard } = (() => {
         disabled: !togglable || isPending,
         onClick: () => {
           if (!togglable || isPending) return;
-          props.onToggle(kind, variantId, engineInfo.id, !enabledNow, group.name || variant.name || variantId, engineTitle);
+          props.onToggle('skill', variantId, engineInfo.id, !enabledNow, group.name || variant.name || variantId, engineTitle);
         },
       };
       if (reason) toggleProps['aria-describedby'] = reasonId;
@@ -217,7 +212,7 @@ const { CapabilityVariantCard } = (() => {
           h(
             'span',
             { className: 'skc-mono skc-variantHash' },
-            (isMcp ? t('cap.variant.fingerprint') : t('cap.variant.hash')) + ' · ' + (fingerprint || '—'),
+            t('cap.variant.hash') + ' · ' + (fingerprint || '—'),
           ),
         ),
         h('div', { className: 'skc-detailBadges' }, headBadges),

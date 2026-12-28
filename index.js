@@ -99,7 +99,7 @@ export function apply(ctx, config = {}) {
     ? pickString(cfg.dshProfileDir) || null
     : pickString(process.env.DSH_PROFILE_DIR) || null;
 
-  // Host services are optional: MCP rows are best-effort and the profile patch is a fallback.
+  // Host services are optional: the harness binding lookup below is best-effort.
   const readHost = (name) => {
     const viaGet = readService(name);
     if (viaGet !== undefined) return viaGet;
@@ -108,20 +108,6 @@ export function apply(ctx, config = {}) {
     } catch {
       return undefined;
     }
-  };
-  const readDshMcpRows = () => {
-    for (const name of ['configEditor', 'loader']) {
-      try {
-        const host = readHost(name);
-        if (!host || typeof host.entries !== 'function') continue;
-        const raw = host.entries();
-        const list = Array.isArray(raw) ? raw : raw && typeof raw[Symbol.iterator] === 'function' ? [...raw] : [];
-        if (list.length > 0) return list;
-      } catch {
-        /* try the next host service */
-      }
-    }
-    return [];
   };
 
   const capabilityService = new CapabilityService({
@@ -137,7 +123,6 @@ export function apply(ctx, config = {}) {
         return { skills: [] };
       }
     },
-    getDshMcp: readDshMcpRows,
     logger: console,
   });
 

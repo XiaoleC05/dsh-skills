@@ -54,20 +54,7 @@ function skill(name, options = {}) {
   };
 }
 
-function mcp(name, options = {}) {
-  const { origin = 'dsh', engines = { dsh: true } } = options;
-  return {
-    id: `mc_${name}`,
-    name,
-    transport: 'stdio',
-    fingerprint: `fp-${name}`,
-    origin,
-    bindings: [{ engine: origin === 'dsh' ? 'dsh' : 'claude-code', source: 'user', label: name, origin }],
-    engines: cells(engines),
-  };
-}
-
-function catalogOf({ skills = [], mcp: mcps = [] } = {}) {
+function catalogOf({ skills = [] } = {}) {
   return {
     schemaVersion: 1,
     revision: 1,
@@ -75,7 +62,6 @@ function catalogOf({ skills = [], mcp: mcps = [] } = {}) {
     updatedAt: '2026-12-19T00:00:00.000Z',
     engines: CATALOG_ENGINES.map((id) => ({ id, name: id, kind: id === 'dsh' ? 'native' : 'external' })),
     skills,
-    mcp: mcps,
     summary: {},
   };
 }
@@ -138,17 +124,18 @@ test('catalog reader: missing, corrupt, and non-v1 files fall back to undefined'
   await writeCatalog(file, JSON.stringify([1, 2, 3]));
   assert.equal(readCapabilityCatalogSync(file), undefined);
 
-  await writeCatalog(file, JSON.stringify({ schemaVersion: 2, skills: [], mcp: [] }));
+  await writeCatalog(file, JSON.stringify({ schemaVersion: 2, skills: [] }));
   assert.equal(readCapabilityCatalogSync(file), undefined);
 
-  await writeCatalog(file, JSON.stringify({ schemaVersion: '1', skills: [], mcp: [] }));
+  await writeCatalog(file, JSON.stringify({ schemaVersion: '1', skills: [] }));
   assert.equal(readCapabilityCatalogSync(file), undefined);
 
-  await writeCatalog(file, JSON.stringify({ schemaVersion: 1, skills: { review: true }, mcp: [] }));
+  await writeCatalog(file, JSON.stringify({ schemaVersion: 1, skills: { review: true } }));
   assert.equal(readCapabilityCatalogSync(file), undefined);
 
+  // Legacy catalogs with an mcp field stay readable; the field is simply ignored.
   await writeCatalog(file, JSON.stringify({ schemaVersion: 1, skills: [], mcp: 'nope' }));
-  assert.equal(readCapabilityCatalogSync(file), undefined);
+  assert.deepEqual(readCapabilityCatalogSync(file), { schemaVersion: 1, skills: [], mcp: 'nope' });
 
   const first = catalogOf({ skills: [skill('review', { description: 'First' })] });
   await writeCatalog(file, first);
@@ -380,7 +367,7 @@ test('filterPreStepMessages: external engines drop the catalog and filter invoca
 
 // ---------------------------------------------------------------- tool guard
 
-test('guardReason: skill and MCP guards follow enabled cells and ignore unknown tools', () => {
+test('guardReason: the skill guard follows enabled cells and ignores unknown tools', () => {
   const catalog = catalogOf({
     skills: [
       skill('review', { engines: { dsh: true, codex: true } }),
@@ -390,14 +377,6 @@ test('guardReason: skill and MCP guards follow enabled cells and ignore unknown 
       skill('dual', { engines: { dsh: true, codex: false }, origin: 'external' }),
       skill('blocked', { engines: { dsh: false }, origin: 'external' }),
       skill('blocked', { engines: { dsh: false }, origin: 'external' }),
-    ],
-    mcp: [
-      mcp('github', { engines: { dsh: true, codex: false } }),
-      mcp('git', { engines: { dsh: false } }),
-      mcp('linear', { engines: { dsh: false, codex: true, 'claude-code': true } }),
-      mcp('native-only', { origin: 'claude-code', engines: { dsh: false, 'claude-code': false } }),
-      mcp('dupe', { engines: { dsh: false, codex: false } }),
-      mcp('dupe', { engines: { dsh: true, codex: false } }),
     ],
   });
   const agent = { session: {} };
@@ -425,21 +404,9 @@ test('guardReason: skill and MCP guards follow enabled cells and ignore unknown 
   assert.equal(guardReason(exec('skill', null), 'dsh', catalog), undefined);
   assert.equal(guardReason(exec('skill', undefined), 'dsh', catalog), undefined);
 
+  // Other tools — including legacy mcp__ names — and malformed names are never blocked.
   assert.equal(guardReason(exec('mcp__github__create_issue'), 'dsh', catalog), undefined);
-  const deniedMcp = guardReason(exec('mcp__github__create_issue'), 'codex', catalog);
-  assert.equal(typeof deniedMcp, 'string');
-  assert.match(deniedMcp, /github/);
-  assert.match(deniedMcp, /disabled/i);
-  assert.match(deniedMcp, /codex/);
-  assert.match(guardReason(exec('mcp__linear__list_issues'), 'dsh', catalog), /linear/);
-  assert.equal(guardReason(exec('mcp__linear__list_issues'), 'codex', catalog), undefined);
-  assert.equal(guardReason(exec('mcp__dupe__ping'), 'dsh', catalog), undefined, 'any enabled DSH MCP variant allows the server');
-  assert.match(guardReason(exec('mcp__dupe__ping'), 'codex', catalog), /dupe/);
-  // `git` is disabled but must not match the longer `github` server name.
-  assert.equal(guardReason(exec('mcp__github__create_issue'), 'dsh', catalog), undefined);
-  // Unknown servers, non-DSH-origin servers, other tools and malformed names are never blocked.
-  assert.equal(guardReason(exec('mcp__unknown__ping'), 'dsh', catalog), undefined);
-  assert.equal(guardReason(exec('mcp__native-only__ping'), 'dsh', catalog), undefined);
+  assert.equal(guardReason(exec('mcp__github__create_issue'), 'codex', catalog), undefined);
   assert.equal(guardReason(exec('bash', { command: 'ls' }), 'dsh', catalog), undefined);
   assert.equal(guardReason(exec('mcp__github'), 'dsh', catalog), undefined);
   assert.equal(guardReason({ name: 42, arguments: {}, agent }, 'dsh', catalog), undefined);
@@ -573,8 +540,6 @@ test('plugin.apply: pre-step filtering and tool guard follow bindings and live c
   const catalogFile = path.join(config.storageDir, 'catalog.json');
   const reviewEntry = { name: 'review', description: 'Review changes' };
   const hiddenEntry = { name: 'hidden', description: 'Hidden skill' };
-  const github = mcp('github', { engines: { dsh: true, codex: false } });
-  const linear = mcp('linear', { engines: { dsh: false, codex: true } });
   const writeFixture = (reviewOn, hiddenOn) =>
     writeCatalog(
       catalogFile,
@@ -583,7 +548,6 @@ test('plugin.apply: pre-step filtering and tool guard follow bindings and live c
           skill('review', { description: 'Review changes', engines: { dsh: reviewOn, codex: true } }),
           skill('hidden', { description: 'Hidden skill', engines: { dsh: hiddenOn, codex: false } }),
         ],
-        mcp: [github, linear],
       }),
     );
   await writeFixture(true, false);
@@ -664,11 +628,7 @@ test('plugin.apply: pre-step filtering and tool guard follow bindings and live c
   assert.match(deniedSkill, /hidden/);
   assert.match(deniedSkill, /disabled/i);
   assert.equal(guard(exec(nativeAgent, 'skill', { name: 'review' })), undefined);
-  assert.match(guard(exec(codexAgent, 'mcp__github__create_issue')), /github/);
-  assert.equal(guard(exec(codexAgent, 'mcp__linear__list_issues')), undefined);
-  assert.match(guard(exec(nativeAgent, 'mcp__linear__list_issues')), /linear/);
-  assert.equal(guard(exec(nativeAgent, 'mcp__github__create_issue')), undefined);
-  assert.equal(guard(exec(nativeAgent, 'mcp__never_scanned__tool')), undefined);
+  assert.equal(guard(exec(codexAgent, 'mcp__github__create_issue')), undefined, 'legacy mcp__ tool names are never blocked');
   assert.equal(guard(exec(nativeAgent, 'bash', { command: 'echo ok' })), undefined);
   assert.equal(guard(exec(unboundAgent, 'skill', { name: 'hidden' })), deniedSkill, 'unbound sessions read the dsh policy');
   assert.equal(guard(exec(undefined, 'skill', { name: 'hidden' })), undefined, 'execs without an agent are never denied');
@@ -815,9 +775,8 @@ test('plugin.apply: tolerates stubs without ctx.get/on/tools and falls back to c
     catalogFile,
     catalogOf({
       skills: [skill('hidden', { engines: { dsh: false } })],
-      mcp: [mcp('github', { engines: { dsh: false } })],
     }),
   );
   assert.match(tools.guards[0]({ name: 'skill', arguments: { name: 'hidden' }, agent: {} }), /hidden/);
-  assert.match(tools.guards[0]({ name: 'mcp__github__create_issue', arguments: {}, agent: {} }), /github/);
+  assert.equal(tools.guards[0]({ name: 'mcp__github__create_issue', arguments: {}, agent: {} }), undefined);
 });

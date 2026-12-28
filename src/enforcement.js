@@ -29,7 +29,6 @@ export function readCapabilityCatalogSync(file) {
     const parsed = JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
     if (!isPlainObject(parsed) || parsed.schemaVersion !== 1) return undefined;
     if (parsed.skills !== undefined && !Array.isArray(parsed.skills)) return undefined;
-    if (parsed.mcp !== undefined && !Array.isArray(parsed.mcp)) return undefined;
     return parsed;
   } catch {
     return undefined;
@@ -210,7 +209,7 @@ export function filterPreStepMessages(messages, engine, catalog, options) {
 
 /**
  * Decide whether a Host tool call must be denied under the capability catalog.
- * Unknown skills, unknown MCP servers and execs without an agent stay allowed.
+ * Unknown skills and execs without an agent stay allowed.
  * @param {object|undefined} execution - ToolExecution (`name`, `arguments`, `agent`).
  * @param {string} engine - binding or catalog engine id.
  * @param {object|undefined} catalog - parsed catalog.json.
@@ -236,22 +235,6 @@ export function guardReason(execution, engine, catalog) {
     }
     if (!matched) return undefined;
     return `Skill "${requested}" is disabled for engine "${id}" in the Skills Console capability policy.`;
-  }
-
-  if (name.startsWith('mcp__')) {
-    const mcps = Array.isArray(catalog.mcp) ? catalog.mcp : [];
-    const matched = [];
-    for (const variant of mcps) {
-      if (!isPlainObject(variant) || variant.origin !== 'dsh') continue;
-      if (typeof variant.name !== 'string' || variant.name === '') continue;
-      if (!name.startsWith(`mcp__${variant.name}__`)) continue;
-      matched.push(variant);
-    }
-    if (matched.length === 0) return undefined;
-    for (const variant of matched) {
-      if (cellEnabled(variant, id)) return undefined;
-    }
-    return `MCP server "${matched[0].name}" is disabled for engine "${id}" in the Skills Console capability policy.`;
   }
 
   return undefined;
