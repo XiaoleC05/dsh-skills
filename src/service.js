@@ -122,6 +122,14 @@ export function encodeRegId(name, cwd) {
   return 'reg:' + Buffer.from(JSON.stringify({ name, cwd: cwd ?? null }), 'utf8').toString('base64url');
 }
 
+export function encodeProjDirId(root, folder) {
+  return 'proj:dir:' + Buffer.from(root, 'utf8').toString('base64url') + ':' + encodeURIComponent(folder);
+}
+
+export function encodeProjFileId(root, file) {
+  return 'proj:file:' + Buffer.from(root, 'utf8').toString('base64url') + ':' + encodeURIComponent(file);
+}
+
 function decodeBase64UrlStrict(part) {
   if (typeof part !== 'string' || part === '' || !/^[A-Za-z0-9_-]+$/.test(part)) return null;
   let buf;
@@ -197,6 +205,37 @@ export function parseSkillId(id) {
     if (!isPlainObject(obj) || typeof obj.name !== 'string' || obj.name === '') throw invalidId('Malformed registry skill id');
     if (obj.cwd !== undefined && obj.cwd !== null && typeof obj.cwd !== 'string') throw invalidId('Malformed registry skill id');
     return { kind: 'reg', name: obj.name, cwd: obj.cwd ?? null };
+  }
+  if (id.startsWith('proj:dir:') || id.startsWith('proj:file:')) {
+    const isDir = id.startsWith('proj:dir:');
+    const rest = id.slice(isDir ? 9 : 10);
+    const sep = rest.indexOf(':');
+    if (sep <= 0) throw invalidId('Malformed project skill id');
+    const buf = decodeBase64UrlStrict(rest.slice(0, sep));
+    if (!buf) throw invalidId('Malformed project skill id');
+    let root;
+    try {
+      root = new TextDecoder('utf-8', { fatal: true }).decode(buf);
+    } catch {
+      throw invalidId('Malformed project skill id');
+    }
+    if (root === '' || root.includes('\u0000') || !path.isAbsolute(root)) throw invalidId('Malformed project skill id');
+    const raw = rest.slice(sep + 1);
+    let seg;
+    try {
+      seg = decodeURIComponent(raw);
+    } catch {
+      throw invalidId('Malformed project skill id');
+    }
+    if (raw === '' || !validLibSegment(seg, isDir)) throw invalidId('Invalid project skill id');
+    let canonical;
+    try {
+      canonical = encodeURIComponent(seg);
+    } catch {
+      throw invalidId('Malformed project skill id');
+    }
+    if (canonical !== raw) throw invalidId('Project skill id is not canonically URL-encoded');
+    return isDir ? { kind: 'proj-dir', root, folder: seg } : { kind: 'proj-file', root, file: seg };
   }
   throw invalidId('Unknown skill id');
 }
@@ -289,6 +328,14 @@ export class SkillConsoleService {
       await fsp.mkdir(this.libraryDir, { recursive: true });
     } catch (err) {
       throw new SkillConsoleError(500, 'library_unreadable', `The skill library directory is not usable: ${this.libraryDir}`);
+    }
+  }
+
+  async _ensureDir(dir) {
+    try {
+      await fsp.mkdir(dir, { recursive: true });
+    } catch {
+      throw new SkillConsoleError(500, 'library_unreadable', `The target skill directory is not usable: ${dir}`);
     }
   }
 
@@ -642,6 +689,197 @@ export class SkillConsoleService {
     return path.resolve(wsPath);
   }
 
+  /** Resolve and validate the managed `.dsh/skills` directory of a registered workspace. */
+  async _projectSkillsDirForWorkspace(workspacePath) {
+    if (typeof workspacePath !== 'string' || workspacePath.trim() === '') {
+      throw new SkillConsoleError(400, 'invalid_request', '"workspacePath" is required for project skills');
+    }
+    const workspaces = await this._safeWorkspaces();
+    const found = workspaces.find((w) => samePath(w.path, workspacePath));
+    if (!found) {
+      throw new SkillConsoleError(403, 'forbidden', 'The workspace is not registered with this DSH host');
+    }
+    let root;
+    try {
+      root = await this._findProjectRoot(found.path);
+    } catch {
+      root = path.resolve(found.path);
+    }
+    return { root, skillsDir: path.join(root, '.dsh', 'skills'), workspace: { path: found.path, title: found.title || path.basename(path.resolve(found.path)) } };
+  }
+
+  /** Managed project skills are listed like the library: invalid entries stay visible and repairable. */
+  async _scanProjectRoot(rootDir, meta) {
+    let dirents;
+    try {
+      dirents = await fsp.readdir(rootDir, { withFileTypes: true });
+    } catch {
+      return [];
+    }
+    dirents.sort((a, b) => cmpStr(a.name, b.name));
+    const out = [];
+    const baseFields = {
+      description: '',
+      whenToUse: '',
+      modelInvocable: true,
+      userInvocable: true,
+      source: meta.source,
+      origin: 'workspace',
+      editable: true,
+      readOnly: false,
+      workspace: meta.workspace ?? null,
+      shadowedBy: null,
+      duplicateInLibrary: false,
+      _slot: 'project',
+      _projectRoot: rootDir,
+      _symlink: false,
+      _priority: meta.priority,
+      _sourceKind: meta.source,
+      _workspaceIndex: meta.workspaceIndex ?? -1,
+      _scopeKey: meta.scopeKey ?? null,
+    };
+    const invalidEntry = (fields, errors, extra = {}) => ({
+      ...baseFields,
+      description: '',
+      whenToUse: '',
+      valid: false,
+      errors: [...errors],
+      ...fields,
+      ...extra,
+      _raw: extra.raw,
+      _doc: undefined,
+    });
+    for (const d of dirents) {
+      const name = d.name;
+      if (name.startsWith('.') || isJunkName(name)) continue;
+      const abs = path.join(rootDir, name);
+      if (d.isSymbolicLink()) {
+        out.push(
+          invalidEntry(
+            { id: encodeProjDirId(rootDir, name), name, kind: 'bundle', _folder: name, _file: null, _absDir: abs, _absFile: path.join(abs, 'SKILL.md'), path: path.join(abs, 'SKILL.md') },
+            ['symlink_not_allowed'],
+            { symlink: true },
+          ),
+        );
+        continue;
+      }
+      if (d.isDirectory()) {
+        const folder = name;
+        const skillPath = path.join(abs, 'SKILL.md');
+        let st = null;
+        try {
+          st = await fsp.lstat(skillPath);
+        } catch (err) {
+          if (err && err.code !== 'ENOENT' && err.code !== 'ENOTDIR') continue;
+        }
+        if (!st) {
+          out.push(
+            invalidEntry(
+              { id: encodeProjDirId(rootDir, folder), name: folder, kind: 'bundle', _folder: folder, _file: null, _absDir: abs, _absFile: skillPath, path: skillPath },
+              ['missing_frontmatter'],
+            ),
+          );
+          continue;
+        }
+        if (st.isSymbolicLink() || !st.isFile()) {
+          out.push(
+            invalidEntry(
+              { id: encodeProjDirId(rootDir, folder), name: folder, kind: 'bundle', _folder: folder, _file: null, _absDir: abs, _absFile: skillPath, path: skillPath },
+              [st.isSymbolicLink() ? 'symlink_not_allowed' : 'invalid_frontmatter'],
+              { mtime: st.mtime ? st.mtime.toISOString() : null },
+            ),
+          );
+          continue;
+        }
+        if (st.size > MAX_SKILL_FILE_BYTES) {
+          out.push(
+            invalidEntry(
+              { id: encodeProjDirId(rootDir, folder), name: folder, kind: 'bundle', _folder: folder, _file: null, _absDir: abs, _absFile: skillPath, path: skillPath },
+              ['invalid_frontmatter'],
+              { mtime: st.mtime ? st.mtime.toISOString() : null },
+            ),
+          );
+          continue;
+        }
+        let raw;
+        try {
+          raw = await fsp.readFile(skillPath, 'utf8');
+        } catch {
+          out.push(
+            invalidEntry(
+              { id: encodeProjDirId(rootDir, folder), name: folder, kind: 'bundle', _folder: folder, _file: null, _absDir: abs, _absFile: skillPath, path: skillPath },
+              ['invalid_frontmatter'],
+              { mtime: st.mtime ? st.mtime.toISOString() : null },
+            ),
+          );
+          continue;
+        }
+        const doc = parseSkillDocument(raw, { fallbackName: folder });
+        const valid = doc.errors.length === 0;
+        out.push({
+          ...baseFields,
+          id: encodeProjDirId(rootDir, folder),
+          name: doc.name || folder,
+          description: doc.description || '',
+          whenToUse: doc.whenToUse || '',
+          modelInvocable: doc.modelInvocable !== false,
+          userInvocable: doc.userInvocable !== false,
+          valid,
+          errors: valid ? [] : [...doc.errors],
+          path: skillPath,
+          kind: 'bundle',
+          _folder: folder,
+          _file: null,
+          _absDir: abs,
+          _absFile: skillPath,
+          _raw: raw,
+          _doc: doc,
+          _mtime: st.mtime ? st.mtime.toISOString() : null,
+        });
+        continue;
+      }
+      if (d.isFile() && /\.md$/i.test(name) && name.length > 3) {
+        let st;
+        try {
+          st = await fsp.lstat(abs);
+        } catch {
+          continue;
+        }
+        const fallbackName = name.replace(/\.md$/i, '');
+        const base = { id: encodeProjFileId(rootDir, name), kind: 'flat', _folder: null, _file: name, _absDir: null, _absFile: abs, path: abs };
+        if (!st.isFile()) continue;
+        if (st.size > MAX_SKILL_FILE_BYTES) {
+          out.push(invalidEntry({ ...base, name: fallbackName }, ['invalid_frontmatter'], { mtime: st.mtime ? st.mtime.toISOString() : null }));
+          continue;
+        }
+        let raw;
+        try {
+          raw = await fsp.readFile(abs, 'utf8');
+        } catch {
+          out.push(invalidEntry({ ...base, name: fallbackName }, ['invalid_frontmatter'], { mtime: st.mtime ? st.mtime.toISOString() : null }));
+          continue;
+        }
+        const doc = parseSkillDocument(raw, { fallbackName });
+        const valid = doc.errors.length === 0;
+        out.push({
+          ...baseFields,
+          ...base,
+          name: doc.name || fallbackName,
+          description: doc.description || '',
+          whenToUse: doc.whenToUse || '',
+          modelInvocable: doc.modelInvocable !== false,
+          userInvocable: doc.userInvocable !== false,
+          valid,
+          errors: valid ? [] : [...doc.errors],
+          _raw: raw,
+          _doc: doc,
+          _mtime: st.mtime ? st.mtime.toISOString() : null,
+        });
+      }
+    }
+    return out;
+  }
+
   async _safeWorkspaces() {
     let list;
     try {
@@ -673,20 +911,35 @@ export class SkillConsoleService {
       }
       const scopeKey = normKey(root);
       const wsInfo = { path: ws.path, title: ws.title || path.basename(path.resolve(ws.path)) };
-      for (const [sub, source, priority] of [
-        ['.dsh/skills', 'project-dsh', 100],
-        ['.agents/skills', 'project-agents', 200],
-      ]) {
-        const dir = path.join(root, sub);
-        const dirKey = normKey(dir);
-        if (seenRootDirs.has(dirKey)) continue;
-        seenRootDirs.add(dirKey);
-        const list = await this._scanReadonlyRoot(dir, {
-          source,
+      // `.dsh/skills` is the managed project scope: editable, isolated to this project.
+      const dshDir = path.join(root, '.dsh', 'skills');
+      const dshKey = normKey(dshDir);
+      if (!seenRootDirs.has(dshKey)) {
+        seenRootDirs.add(dshKey);
+        const list = await this._scanProjectRoot(dshDir, {
+          source: 'project-dsh',
+          workspace: wsInfo,
+          workspaceIndex: idx,
+          priority: 100,
+          scopeKey,
+        });
+        for (const e of list) {
+          const fk = normKey(e._absFile);
+          if (seenFiles.has(fk)) continue;
+          seenFiles.add(fk);
+          entries.push(e);
+        }
+      }
+      const agentsDir = path.join(root, '.agents', 'skills');
+      const agentsKey = normKey(agentsDir);
+      if (!seenRootDirs.has(agentsKey)) {
+        seenRootDirs.add(agentsKey);
+        const list = await this._scanReadonlyRoot(agentsDir, {
+          source: 'project-agents',
           origin: 'workspace',
           workspace: wsInfo,
           workspaceIndex: idx,
-          priority,
+          priority: 200,
           scopeKey,
         });
         for (const e of list) {
@@ -823,11 +1076,11 @@ export class SkillConsoleService {
     return out;
   }
 
-  async _discoverAll() {
-    const workspaces = await this._safeWorkspaces();
+  async _discoverAll(workspaces = null) {
+    const wsList = workspaces || (await this._safeWorkspaces());
     const library = await this._scanLibrary();
-    const external = await this._discoverExternal(workspaces);
-    const registry = await this._collectRegistry(workspaces, [...library, ...external]);
+    const external = await this._discoverExternal(wsList);
+    const registry = await this._collectRegistry(wsList, [...library, ...external]);
     const all = [...library, ...external, ...registry];
     all.forEach((e, i) => {
       e._order = i;
@@ -888,6 +1141,12 @@ export class SkillConsoleService {
     if (parsed.kind === 'lib-file') {
       return entry._slot === 'library' && entry.kind === 'flat' && entry._file === parsed.file;
     }
+    if (parsed.kind === 'proj-dir') {
+      return entry._slot === 'project' && entry.kind === 'bundle' && entry._folder === parsed.folder && !entry._file && Boolean(entry._projectRoot) && samePath(entry._projectRoot, parsed.root);
+    }
+    if (parsed.kind === 'proj-file') {
+      return entry._slot === 'project' && entry.kind === 'flat' && entry._file === parsed.file && Boolean(entry._projectRoot) && samePath(entry._projectRoot, parsed.root);
+    }
     if (parsed.kind === 'ext') {
       return entry._slot === 'external' && !!entry._absFile && normKey(entry._absFile) === normKey(parsed.path);
     }
@@ -898,7 +1157,8 @@ export class SkillConsoleService {
 
   async getState() {
     return this._run(async () => {
-      const entries = await this._discoverAll();
+      const workspaces = await this._safeWorkspaces();
+      const entries = await this._discoverAll(workspaces);
       const skills = entries.map((e) => this._summary(e));
       skills.sort((a, b) => {
         const al = a.source === 'library' ? 0 : 1;
@@ -906,16 +1166,19 @@ export class SkillConsoleService {
         if (al !== bl) return al - bl;
         return cmpStr(a.name.toLowerCase(), b.name.toLowerCase()) || cmpStr(a.name, b.name) || cmpStr(a.source, b.source) || cmpStr(a.id, b.id);
       });
+      const projectCount = skills.filter((s) => s.source === 'project-dsh' || s.source === 'project-agents').length;
       const counts = {
         total: skills.length,
         library: skills.filter((s) => s.source === 'library').length,
-        external: skills.filter((s) => s.source !== 'library').length,
+        project: projectCount,
+        external: skills.filter((s) => s.source !== 'library' && s.source !== 'project-dsh' && s.source !== 'project-agents').length,
         invalid: skills.filter((s) => !s.valid).length,
         shadowed: skills.filter((s) => s.shadowedBy !== null).length,
       };
       return {
         generatedAt: new Date().toISOString(),
         libraryDir: this.libraryDir,
+        workspaces: workspaces.map((w) => ({ path: w.path, title: w.title })),
         skills,
         counts,
         capabilities: { canEdit: true, canImport: true, canExport: true, maxImportBytes: MAX_IMPORT_BYTES },
@@ -1123,8 +1386,8 @@ export class SkillConsoleService {
     }
   }
 
-  async _writeFlatAtomic(oldPath, targetPath, content) {
-    const tempPath = path.join(this.libraryDir, `.skills-console-${randomSuffix()}.tmp`);
+  async _writeFlatAtomic(oldPath, targetPath, content, stageDir = this.libraryDir) {
+    const tempPath = path.join(stageDir, `.skills-console-${randomSuffix()}.tmp`);
     try {
       await fsp.writeFile(tempPath, content, { encoding: 'utf8', flag: 'wx' });
     } catch (err) {
@@ -1172,16 +1435,35 @@ export class SkillConsoleService {
             throw new SkillConsoleError(403, 'read_only', 'External skills are read-only');
           }
         }
-        const libEntries = await this._scanLibrary();
-        let existing = null;
-        if (parsedId) {
-          existing = libEntries.find((e) => this._matchEntry(e, parsedId)) || null;
-          if (!existing) throw new SkillConsoleError(404, 'not_found', `Skill not found: ${input.id}`);
-          if (existing._symlink) throw new SkillConsoleError(403, 'forbidden', 'Symbolic links in the library cannot be edited');
+
+        // Scope resolution: a project id implies the project scope; new skills opt in
+        // with scope:"project" plus a registered workspacePath.
+        let project = null;
+        if (parsedId && (parsedId.kind === 'proj-dir' || parsedId.kind === 'proj-file')) {
+          project = { skillsDir: parsedId.root };
+        } else if (!parsedId) {
+          const scope = input.scope === undefined || input.scope === null || input.scope === '' ? 'library' : input.scope;
+          if (scope !== 'library' && scope !== 'project') {
+            throw new SkillConsoleError(400, 'invalid_request', '"scope" must be "library" or "project"');
+          }
+          if (scope === 'project') {
+            const resolved = await this._projectSkillsDirForWorkspace(input.workspacePath);
+            project = { skillsDir: resolved.skillsDir };
+          }
         }
 
+        const siblingMeta = { source: 'project-dsh', workspace: null, workspaceIndex: -1, priority: 100, scopeKey: project ? normKey(project.skillsDir) : null };
+        const siblings = project ? await this._scanProjectRoot(project.skillsDir, siblingMeta) : await this._scanLibrary();
+        const locationLabel = project ? 'this project' : 'the library';
         const conflictName = (name) =>
-          new SkillConsoleError(409, 'conflict', `A skill named "${name}" already exists in the library`, { fieldErrors: { name: 'conflict' } });
+          new SkillConsoleError(409, 'conflict', `A skill named "${name}" already exists in ${locationLabel}`, { fieldErrors: { name: 'conflict' } });
+
+        let existing = null;
+        if (parsedId) {
+          existing = siblings.find((e) => this._matchEntry(e, parsedId)) || null;
+          if (!existing) throw new SkillConsoleError(404, 'not_found', `Skill not found: ${input.id}`);
+          if (existing._symlink) throw new SkillConsoleError(403, 'forbidden', 'Symbolic links cannot be edited');
+        }
 
         let name;
         let content;
@@ -1218,11 +1500,16 @@ export class SkillConsoleService {
           content = buildSkillContent({ name, description: desc, whenToUse, modelInvocable, userInvocable, body, unknownBlocks });
         }
 
+        const targetRoot = project ? project.skillsDir : this.libraryDir;
+        const encodeDirId = project ? (folder) => encodeProjDirId(project.skillsDir, folder) : encodeLibDirId;
+        const encodeFileId = project ? (file) => encodeProjFileId(project.skillsDir, file) : encodeLibFileId;
+
         let newId;
         if (!existing) {
-          const targetDir = path.join(this.libraryDir, name);
-          if (libEntries.some((e) => e.name === name) || (await this._exists(targetDir))) throw conflictName(name);
-          await this._ensureLibraryDir();
+          const targetDir = path.join(targetRoot, name);
+          if (siblings.some((e) => e.name === name) || (await this._exists(targetDir))) throw conflictName(name);
+          if (project) await this._ensureDir(targetRoot);
+          else await this._ensureLibraryDir();
           try {
             await fsp.mkdir(targetDir);
           } catch (err) {
@@ -1239,7 +1526,7 @@ export class SkillConsoleService {
             }
             throw err;
           }
-          newId = encodeLibDirId(name);
+          newId = encodeDirId(name);
         } else if (existing.kind === 'bundle') {
           const targetDir = existing._absDir;
           const skillPath = path.join(targetDir, 'SKILL.md');
@@ -1252,14 +1539,14 @@ export class SkillConsoleService {
           if (st && (st.isSymbolicLink() || !st.isFile())) {
             throw new SkillConsoleError(403, 'forbidden', 'The existing SKILL.md is not a regular file');
           }
-          if (name !== existing.name && libEntries.some((e) => e !== existing && e.name === name)) throw conflictName(name);
+          if (name !== existing.name && siblings.some((e) => e !== existing && e.name === name)) throw conflictName(name);
           try {
             await this._writeAtomic(skillPath, content, targetDir);
           } catch (err) {
             if (err && err.code === 'ENOENT') throw new SkillConsoleError(404, 'not_found', 'The skill directory no longer exists');
             throw err;
           }
-          newId = encodeLibDirId(existing._folder);
+          newId = encodeDirId(existing._folder);
         } else {
           const oldPath = existing._absFile;
           let st = null;
@@ -1272,27 +1559,29 @@ export class SkillConsoleService {
             throw new SkillConsoleError(403, 'forbidden', 'The existing skill file is not editable');
           }
           const newBase = `${name}.md`;
-          const candidatePath = path.join(this.libraryDir, newBase);
+          const candidatePath = path.join(targetRoot, newBase);
           let targetPath = oldPath;
           if (name !== existing.name && existing._file !== newBase && !samePath(candidatePath, oldPath)) {
             if (await this._exists(candidatePath)) {
-              throw new SkillConsoleError(409, 'conflict', `A skill file named "${newBase}" already exists in the library`, { fieldErrors: { name: 'conflict' } });
+              throw new SkillConsoleError(409, 'conflict', `A skill file named "${newBase}" already exists in ${locationLabel}`, { fieldErrors: { name: 'conflict' } });
             }
-            if (libEntries.some((e) => e !== existing && e.name === name)) throw conflictName(name);
+            if (siblings.some((e) => e !== existing && e.name === name)) throw conflictName(name);
             targetPath = candidatePath;
           }
-          await this._ensureLibraryDir();
+          if (project) await this._ensureDir(targetRoot);
+          else await this._ensureLibraryDir();
           try {
-            await this._writeFlatAtomic(oldPath, targetPath, content);
+            await this._writeFlatAtomic(oldPath, targetPath, content, targetRoot);
           } catch (err) {
             if (err && err.code === 'ENOENT') throw new SkillConsoleError(404, 'not_found', 'The skill file no longer exists');
             throw err;
           }
-          newId = encodeLibFileId(path.basename(targetPath));
+          newId = encodeFileId(path.basename(targetPath));
         }
 
         const fresh = await this._discoverAll();
-        const entry = fresh.find((e) => e.id === newId) || fresh.find((e) => this._matchEntry(e, parsedId || { kind: 'lib-dir', folder: name }));
+        const fallbackId = parsedId || (project ? { kind: 'proj-dir', root: project.skillsDir, folder: name } : { kind: 'lib-dir', folder: name });
+        const entry = fresh.find((e) => e.id === newId) || fresh.find((e) => this._matchEntry(e, fallbackId));
         if (!entry) throw new SkillConsoleError(500, 'internal_error', 'Saved skill could not be read back');
         return { id: entry.id, skill: this._summary(entry) };
       }),
@@ -1305,6 +1594,26 @@ export class SkillConsoleService {
         const parsed = parseSkillId(id);
         if (parsed.kind === 'ext' || parsed.kind === 'reg') {
           throw new SkillConsoleError(403, 'read_only', 'External skills are read-only');
+        }
+        if (parsed.kind === 'proj-dir' || parsed.kind === 'proj-file') {
+          // Project deletes are revalidated against live discovery so only skills
+          // inside a registered workspace's managed .dsh/skills can be removed.
+          const entries = await this._discoverAll();
+          const entry = entries.find((e) => this._matchEntry(e, parsed)) || null;
+          if (!entry || entry._slot !== 'project') throw new SkillConsoleError(404, 'not_found', `Skill not found: ${id}`);
+          const target = entry.kind === 'bundle' ? entry._absDir : entry._absFile;
+          let st;
+          try {
+            st = await fsp.lstat(target);
+          } catch (err) {
+            if (err && (err.code === 'ENOENT' || err.code === 'ENOTDIR')) throw new SkillConsoleError(404, 'not_found', `Skill not found: ${id}`);
+            throw err;
+          }
+          if (st.isSymbolicLink()) await fsp.unlink(target);
+          else if (st.isDirectory()) await fsp.rm(target, { recursive: true, force: false });
+          else if (st.isFile()) await fsp.unlink(target);
+          else throw new SkillConsoleError(404, 'not_found', `Skill not found: ${id}`);
+          return { id };
         }
         const child = parsed.kind === 'lib-dir' ? parsed.folder : parsed.file;
         const target = path.join(this.libraryDir, child);
@@ -1331,9 +1640,19 @@ export class SkillConsoleService {
 
   // ---------------------------------------------------------------- import
 
-  async importSkill(fileName, dataBase64, mode = 'skip') {
+  async importSkill(fileName, dataBase64, mode = 'skip', options = {}) {
     return this._run(() =>
       this._enqueue(async () => {
+        const opts = isPlainObject(options) ? options : {};
+        const scope = opts.scope === undefined || opts.scope === null || opts.scope === '' ? 'library' : opts.scope;
+        if (scope !== 'library' && scope !== 'project') {
+          throw new SkillConsoleError(400, 'invalid_request', '"scope" must be "library" or "project"');
+        }
+        let project = null;
+        if (scope === 'project') {
+          const resolved = await this._projectSkillsDirForWorkspace(opts.workspacePath);
+          project = { skillsDir: resolved.skillsDir };
+        }
         if (typeof fileName !== 'string' || fileName.trim() === '') {
           throw new SkillConsoleError(415, 'unsupported_file', 'fileName is required');
         }
@@ -1383,14 +1702,18 @@ export class SkillConsoleService {
           });
         }
         const originalName = doc.name;
-        const libEntries = await this._scanLibrary();
-        const targetDir = path.join(this.libraryDir, originalName);
-        const conflicts = libEntries.filter((e) => e.name === originalName);
+        const targetRoot = project ? project.skillsDir : this.libraryDir;
+        const encodeDirId = project ? (folder) => encodeProjDirId(project.skillsDir, folder) : encodeLibDirId;
+        const siblingMeta = { source: 'project-dsh', workspace: null, workspaceIndex: -1, priority: 100, scopeKey: project ? normKey(project.skillsDir) : null };
+        const siblings = project ? await this._scanProjectRoot(targetRoot, siblingMeta) : await this._scanLibrary();
+        const locationLabel = project ? 'this project' : 'the library';
+        const targetDir = path.join(targetRoot, originalName);
+        const conflicts = siblings.filter((e) => e.name === originalName);
         const targetExists = await this._exists(targetDir);
         const hasConflict = conflicts.length > 0 || targetExists;
         if (!hasConflict) {
-          await this._commitImport(originalName, files, []);
-          return { status: 'imported', id: encodeLibDirId(originalName), name: originalName, filesCount: files.length };
+          await this._commitImport(originalName, files, [], targetRoot);
+          return { status: 'imported', id: encodeDirId(originalName), name: originalName, filesCount: files.length };
         }
         if (mode === 'skip') {
           return { status: 'skipped', reason: 'conflict', id: null, name: originalName, filesCount: 0 };
@@ -1398,14 +1721,14 @@ export class SkillConsoleService {
         if (mode === 'overwrite') {
           const replacePaths = [...new Set(conflicts.map((e) => (e.kind === 'bundle' ? e._absDir : e._absFile)).filter(Boolean))];
           if (targetExists && !replacePaths.some((p) => samePath(p, targetDir))) {
-            throw new SkillConsoleError(409, 'conflict', `The library path for "${originalName}" is occupied by a different entry`, {
+            throw new SkillConsoleError(409, 'conflict', `The ${locationLabel === 'the library' ? 'library' : 'project'} path for "${originalName}" is occupied by a different entry`, {
               fieldErrors: { name: 'conflict' },
             });
           }
-          await this._commitImport(originalName, files, replacePaths);
+          await this._commitImport(originalName, files, replacePaths, targetRoot);
           return {
             status: conflicts.length > 0 ? 'overwritten' : 'imported',
-            id: encodeLibDirId(originalName),
+            id: encodeDirId(originalName),
             name: originalName,
             filesCount: files.length,
           };
@@ -1414,9 +1737,9 @@ export class SkillConsoleService {
         let candidate = null;
         for (let n = 2; n < 2 + MAX_RENAME_ATTEMPTS; n++) {
           const tryName = `${originalName}-${n}`;
-          if (libEntries.some((e) => e.name === tryName)) continue;
-          if (await this._exists(path.join(this.libraryDir, tryName))) continue;
-          if (await this._exists(path.join(this.libraryDir, `${tryName}.md`))) continue;
+          if (siblings.some((e) => e.name === tryName)) continue;
+          if (await this._exists(path.join(targetRoot, tryName))) continue;
+          if (await this._exists(path.join(targetRoot, `${tryName}.md`))) continue;
           candidate = tryName;
           break;
         }
@@ -1427,10 +1750,10 @@ export class SkillConsoleService {
           throw new SkillConsoleError(500, 'internal_error', 'Failed to rewrite the imported skill name');
         }
         const renamedFiles = files.map((f) => (f.path === 'SKILL.md' ? { path: 'SKILL.md', data: Buffer.from(renamedRaw, 'utf8') } : f));
-        await this._commitImport(candidate, renamedFiles, []);
+        await this._commitImport(candidate, renamedFiles, [], targetRoot);
         return {
           status: 'renamed',
-          id: encodeLibDirId(candidate),
+          id: encodeDirId(candidate),
           name: candidate,
           filesCount: renamedFiles.length,
           renamedFrom: originalName,
@@ -1439,9 +1762,9 @@ export class SkillConsoleService {
     );
   }
 
-  async _commitImport(targetName, files, replacePaths = []) {
-    await this._ensureLibraryDir();
-    const stage = await fsp.mkdtemp(path.join(this.libraryDir, '.skills-console-stage-'));
+  async _commitImport(targetName, files, replacePaths = [], targetRoot = this.libraryDir) {
+    await this._ensureDir(targetRoot);
+    const stage = await fsp.mkdtemp(path.join(targetRoot, '.skills-console-stage-'));
     const backups = [];
     try {
       const stageResolved = path.resolve(stage);
@@ -1461,11 +1784,11 @@ export class SkillConsoleService {
       for (let i = 0; i < replacePaths.length; i++) {
         const src = replacePaths[i];
         if (!(await this._exists(src))) continue;
-        const bak = path.join(this.libraryDir, `.skills-console-backup-${randomSuffix()}-${i}`);
+        const bak = path.join(targetRoot, `.skills-console-backup-${randomSuffix()}-${i}`);
         await renameWithRetry(src, bak);
         backups.push({ src, bak });
       }
-      await renameWithRetry(stage, path.join(this.libraryDir, targetName));
+      await renameWithRetry(stage, path.join(targetRoot, targetName));
     } catch (err) {
       try {
         await fsp.rm(stage, { recursive: true, force: true });
@@ -1533,13 +1856,25 @@ export class SkillConsoleService {
           files = await this._collectExportFiles(entry);
         }
 
-        const libEntries = await this._scanLibrary();
-        const targetDir = path.join(this.libraryDir, desiredName);
+        const scope = input.scope === undefined || input.scope === null || input.scope === '' ? 'library' : input.scope;
+        if (scope !== 'library' && scope !== 'project') {
+          throw new SkillConsoleError(400, 'invalid_request', '"scope" must be "library" or "project"');
+        }
+        let project = null;
+        if (scope === 'project') {
+          const resolved = await this._projectSkillsDirForWorkspace(input.workspacePath);
+          project = { skillsDir: resolved.skillsDir };
+        }
+        const targetRoot = project ? project.skillsDir : this.libraryDir;
+        const siblingMeta = { source: 'project-dsh', workspace: null, workspaceIndex: -1, priority: 100, scopeKey: project ? normKey(project.skillsDir) : null };
+        const siblings = project ? await this._scanProjectRoot(targetRoot, siblingMeta) : await this._scanLibrary();
+        const locationLabel = project ? 'this project' : 'the library';
+        const targetDir = path.join(targetRoot, desiredName);
         const conflict = () =>
-          new SkillConsoleError(409, 'conflict', `A skill named "${desiredName}" already exists in the library`, {
+          new SkillConsoleError(409, 'conflict', `A skill named "${desiredName}" already exists in ${locationLabel}`, {
             fieldErrors: { name: 'conflict' },
           });
-        if (libEntries.some((e) => e.name === desiredName) || (await this._exists(targetDir))) {
+        if (siblings.some((e) => e.name === desiredName) || (await this._exists(targetDir))) {
           throw conflict();
         }
 
@@ -1567,8 +1902,8 @@ export class SkillConsoleService {
           });
         }
 
-        await this._ensureLibraryDir();
-        const staging = path.join(this.libraryDir, `.skills-console-${randomSuffix()}.tmp`);
+        await this._ensureDir(targetRoot);
+        const staging = path.join(targetRoot, `.skills-console-${randomSuffix()}.tmp`);
         try {
           await fsp.mkdir(staging);
         } catch (err) {
@@ -1598,8 +1933,8 @@ export class SkillConsoleService {
           throw err;
         }
 
-        const id = encodeLibDirId(desiredName);
-        const fresh = (await this._scanLibrary()).find((e) => e.id === id) || null;
+        const id = project ? encodeProjDirId(project.skillsDir, desiredName) : encodeLibDirId(desiredName);
+        const fresh = (project ? await this._scanProjectRoot(targetRoot, siblingMeta) : await this._scanLibrary()).find((e) => e.id === id) || null;
         return {
           id,
           name: desiredName,

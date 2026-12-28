@@ -72,5 +72,43 @@ const { Button, IconButton, Badge, Notice, ListLoading, DetailLoading, RetryNoti
     );
   }
 
-  return { Button, IconButton, Badge, Notice, ListLoading, DetailLoading, RetryNotice };
+  // Shared "where does this skill live" picker: the global library or one
+  // registered workspace's managed .dsh/skills directory.
+  const PROJECT_PREFIX = 'project:';
+  function ScopeSelect(props) {
+    const t = props.t;
+    const scope = props.scope === 'project' ? 'project' : 'library';
+    const workspacePath = scope === 'project' ? String(props.workspacePath || '') : '';
+    const workspaces = Array.isArray(props.workspaces) ? props.workspaces.filter((ws) => ws && typeof ws.path === 'string' && ws.path !== '') : [];
+    const value = scope === 'project' && workspacePath ? PROJECT_PREFIX + workspacePath : 'library';
+    const describedBy = props.describedBy || undefined;
+    return h(
+      'div',
+      { className: 'skc-field skc-scopeSelect' },
+      h('label', { className: 'skc-label', htmlFor: props.id }, t('scope.label')),
+      h(
+        'select',
+        {
+          id: props.id,
+          className: 'skc-select',
+          value,
+          'aria-label': t('scope.label'),
+          'aria-describedby': describedBy,
+          disabled: Boolean(props.disabled),
+          'data-skc-scope-select': 'true',
+          onChange: (event) => {
+            const next = event.target.value;
+            if (!props.onChange) return;
+            if (next === 'library') props.onChange({ scope: 'library', workspacePath: '' });
+            else props.onChange({ scope: 'project', workspacePath: next.slice(PROJECT_PREFIX.length) });
+          },
+        },
+        h('option', { value: 'library' }, t('scope.global')),
+        workspaces.map((ws) => h('option', { key: ws.path, value: PROJECT_PREFIX + ws.path }, tr(t, 'scope.project', { name: ws.title || ws.path }))),
+      ),
+      h('p', { className: 'skc-help', id: props.helpId, style: describedBy ? undefined : null }, t('scope.help')),
+    );
+  }
+
+  return { Button, IconButton, Badge, Notice, ListLoading, DetailLoading, RetryNotice, ScopeSelect };
 })();

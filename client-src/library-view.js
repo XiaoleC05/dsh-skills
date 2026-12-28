@@ -3,15 +3,18 @@ const { renderLibrary } = (() => {
     const { state, loading, loadError, refreshing, selection, detail, detailLoading, detailError, setDetailNonce, onDirtyChange, filter, setFilter, query, setQuery, modal, exportingId, cloningId, openModal, guardAction, handleSaved, handleRefresh, handleRetryLoad, handleExport, handleClone } = library;
     const skills = state && Array.isArray(state.skills) ? state.skills : EMPTY_SKILLS;
     const countsSource = state && state.counts ? state.counts : null;
-    const libraryCount = countsSource && typeof countsSource.library === 'number' ? countsSource.library : skills.filter((item) => item.editable).length;
+    const isProject = (item) => item.source === 'project-dsh' || item.source === 'project-agents';
+    const libraryCount = countsSource && typeof countsSource.library === 'number' ? countsSource.library : skills.filter((item) => item.source === 'library').length;
+    const projectCount = countsSource && typeof countsSource.project === 'number' ? countsSource.project : skills.filter(isProject).length;
     const totalCount = countsSource && typeof countsSource.total === 'number' ? countsSource.total : skills.length;
-    const externalCount = countsSource && typeof countsSource.external === 'number' ? countsSource.external : Math.max(0, totalCount - libraryCount);
+    const externalCount = countsSource && typeof countsSource.external === 'number' ? countsSource.external : Math.max(0, totalCount - libraryCount - projectCount);
     const invalidCount = countsSource && typeof countsSource.invalid === 'number' ? countsSource.invalid : skills.filter((item) => item.valid === false).length;
     const queryText = query.trim().toLowerCase();
     const filtered = useMemo(() => {
       return skills.filter((item) => {
-        if (filter === 'library' && !item.editable) return false;
-        if (filter === 'external' && item.editable) return false;
+        if (filter === 'library' && item.source !== 'library') return false;
+        if (filter === 'project' && !isProject(item)) return false;
+        if (filter === 'external' && (item.source === 'library' || isProject(item))) return false;
         if (filter === 'invalid' && item.valid !== false) return false;
         if (queryText) {
           const haystack = [item.name, item.description, item.whenToUse, item.source, sourceLabel(t, item), item.workspace && item.workspace.title, item.workspace && item.workspace.path]
@@ -25,6 +28,7 @@ const { renderLibrary } = (() => {
     const tabs = [
       { id: 'all', label: t('filter.all'), count: totalCount },
       { id: 'library', label: t('filter.library'), count: libraryCount },
+      { id: 'project', label: t('filter.project'), count: projectCount },
       { id: 'external', label: t('filter.external'), count: externalCount },
       { id: 'invalid', label: t('filter.invalid'), count: invalidCount, danger: true },
     ];
@@ -187,6 +191,7 @@ const { renderLibrary } = (() => {
             prefill: selection.prefill,
             sourceName: selection.sourceName,
             libraryDir: state ? state.libraryDir : '',
+            workspaces: state && Array.isArray(state.workspaces) ? state.workspaces : [],
             shortcutEnabled: view === 'library' && !modal,
             exporting: false,
             onDirtyChange,
@@ -232,6 +237,7 @@ const { renderLibrary } = (() => {
                   prefill: null,
                   sourceName: null,
                   libraryDir: state ? state.libraryDir : '',
+                  workspaces: state && Array.isArray(state.workspaces) ? state.workspaces : [],
                   shortcutEnabled: view === 'library' && !modal,
                   exporting: exportingId === detail.id,
                   onDirtyChange,

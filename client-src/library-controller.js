@@ -197,8 +197,10 @@ const { useLibraryController } = (() => {
           const removed = previous.skills.find((item) => item.id === target.id);
           if (!removed) return previous;
           const skills = previous.skills.filter((item) => item.id !== target.id);
-          const library = skills.filter((item) => item.editable).length;
-          const counts = { ...previous.counts, total: skills.length, library, external: skills.length - library, invalid: skills.filter((item) => item.valid === false).length, shadowed: skills.filter((item) => item.shadowedBy).length };
+          const isProjectItem = (item) => item.source === 'project-dsh' || item.source === 'project-agents';
+          const library = skills.filter((item) => item.source === 'library').length;
+          const project = skills.filter(isProjectItem).length;
+          const counts = { ...previous.counts, total: skills.length, library, project, external: skills.length - library - project, invalid: skills.filter((item) => item.valid === false).length, shadowed: skills.filter((item) => item.shadowedBy).length };
           return { ...previous, skills, counts };
         });
         setModal(null);

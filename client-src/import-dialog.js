@@ -15,6 +15,8 @@ const { ImportModal } = (() => {
     const t = props.t;
     const [files, setFiles] = useState([]);
     const [policy, setPolicy] = useState('skip');
+    const [scope, setScope] = useState('library');
+    const [workspacePath, setWorkspacePath] = useState('');
     const [fileError, setFileError] = useState(null);
     const [busy, setBusy] = useState(false);
     const [progress, setProgress] = useState(null);
@@ -82,7 +84,13 @@ const { ImportModal } = (() => {
             const dataBase64 = await fileToBase64(entry.file);
             const data = await apiJson('/import', {
               method: 'POST',
-              body: JSON.stringify({ fileName: entry.file.name, dataBase64, mode: policy }),
+              body: JSON.stringify({
+                fileName: entry.file.name,
+                dataBase64,
+                mode: policy,
+                scope: scope === 'project' ? 'project' : 'library',
+                workspacePath: scope === 'project' ? workspacePath : undefined,
+              }),
             });
             const result = data.result || {};
             collected.push(Object.assign({ key: entry.key, fileName: entry.file.name }, result));
@@ -157,6 +165,18 @@ const { ImportModal } = (() => {
           ),
         ]
       : [
+          h(ScopeSelect, {
+            key: 'scope',
+            t,
+            scope,
+            workspacePath,
+            workspaces: props.workspaces,
+            id: 'skc-import-scope',
+            helpId: 'skc-import-scope-help',
+            disabled: busy,
+            describedBy: 'skc-import-scope-help',
+            onChange: (next) => { setScope(next.scope); setWorkspacePath(next.workspacePath); },
+          }),
           h(
             'button',
             {

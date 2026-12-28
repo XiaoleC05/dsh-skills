@@ -252,6 +252,12 @@
     "error.field.invalid_raw": "SKILL.md failed validation.",
     "error.field.invalid_archive": "The ZIP structure or contents are not valid.",
     "error.field.unknown": "This field is invalid.",
-    "library.errorTitle": "Could not load the skill library"
+    "library.errorTitle": "Could not load the skill library",
+    "scope.label": "Save location",
+    "scope.global": "Global library",
+    "scope.project": "Project: {name}",
+    "scope.workspaceFallback": "Current project",
+    "scope.help": "Global skills are saved in the shared library and apply to every session; project skills are saved inside that project’s .dsh/skills folder and only apply to it.",
+    "filter.project": "Projects"
   }
 }

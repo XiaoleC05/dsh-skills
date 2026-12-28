@@ -96,7 +96,7 @@ const { tr, fieldErrorText, errorMessage, formatBytes, normalizeLf, formToRaw, u
   function sourceLabel(t, skill) {
     if (!skill) return t('source.unknown');
     const source = skill.source ? String(skill.source) : '';
-    if (skill.editable || source === 'library') return t('source.library');
+    if (source === 'library' || skill.origin === 'library') return t('source.library');
     if (source === 'project-dsh' || source === 'project-agents' || source === 'workspace' || skill.origin === 'workspace') {
       if (skill.workspace && skill.workspace.title) return skill.workspace.title;
       return t('source.workspace');

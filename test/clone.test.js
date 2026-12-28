@@ -67,8 +67,10 @@ test('clone: copies an external bundle with resources and preserved unknown fron
     const state = await env.service.getState();
     const source = state.skills.find((s) => s.name === 'source-skill');
     assert.ok(source, 'external bundle is discovered');
-    assert.equal(source.editable, false);
-    assert.ok(source.id.startsWith('ext:'));
+    // Managed project skills are editable inside their own project.
+    assert.equal(source.editable, true);
+    assert.equal(source.readOnly, false);
+    assert.ok(source.id.startsWith('proj:dir:'));
 
     const result = await env.service.cloneSkill({ id: source.id, name: 'source-skill-copy' });
     assert.equal(result.name, 'source-skill-copy');
