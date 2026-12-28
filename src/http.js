@@ -300,7 +300,7 @@ export function createApiHandler(service, options = {}) {
             throw new SkillConsoleError(400, 'invalid_request', '"dataBase64" is required');
           }
           const mode = body.mode === undefined || body.mode === null || body.mode === '' ? 'skip' : body.mode;
-          const result = await service.importSkill(body.fileName, body.dataBase64, mode);
+          const result = await service.importSkill(body.fileName, body.dataBase64, mode, { scope: body.scope, workspacePath: body.workspacePath });
           return sendJson(res, 200, { ok: true, result });
         }
         default:

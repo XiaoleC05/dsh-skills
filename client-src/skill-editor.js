@@ -10,6 +10,11 @@ const { SkillEditor } = (() => {
     const detail = props.detail || null;
     const prefill = props.prefill || null;
     const isExisting = Boolean(detail);
+    // Existing project skills stay in their project; new drafts pick a scope.
+    const detailScope = detail && detail.source === 'project-dsh' && detail.workspace && detail.workspace.path
+      ? { scope: 'project', workspacePath: detail.workspace.path }
+      : { scope: 'library', workspacePath: '' };
+    const initialScope = isExisting ? detailScope : { scope: 'library', workspacePath: '' };
     const initialForm = useMemo(() => ({
       name: detail ? (detail.name || '') : (prefill && prefill.name ? prefill.name : ''),
       description: detail ? (detail.description || '') : (prefill && prefill.description ? prefill.description : ''),
@@ -40,8 +45,11 @@ const { SkillEditor } = (() => {
         };
         const restoredRaw = typeof value.raw === 'string' ? value.raw : initialRaw;
         const restoredMode = value.mode === 'raw' || value.mode === 'form' ? value.mode : initialMode;
+        const restoredScope = value.scope === 'project' && typeof value.workspacePath === 'string' && value.workspacePath !== ''
+          ? { scope: 'project', workspacePath: value.workspacePath }
+          : initialScope;
         if (JSON.stringify(restoredForm) === JSON.stringify(initialForm) && restoredRaw === initialRaw) return null;
-        return { form: restoredForm, raw: restoredRaw, mode: restoredMode };
+        return { form: restoredForm, raw: restoredRaw, mode: restoredMode, scope: restoredScope };
       } catch (_error) {
         return null;
       }
@@ -49,6 +57,7 @@ const { SkillEditor } = (() => {
     const [form, setForm] = useState(storedDraft ? storedDraft.form : initialForm);
     const [raw, setRaw] = useState(storedDraft ? storedDraft.raw : initialRaw);
     const [mode, setMode] = useState(storedDraft ? storedDraft.mode : initialMode);
+    const [scope, setScope] = useState(storedDraft && storedDraft.scope ? storedDraft.scope : initialScope);
     const [restoredNotice, setRestoredNotice] = useState(Boolean(storedDraft));
     const [backupFailed, setBackupFailed] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -60,7 +69,8 @@ const { SkillEditor } = (() => {
 
     const formDirty = useMemo(() => JSON.stringify(form) !== JSON.stringify(initialForm), [form, initialForm]);
     const rawDirty = raw !== initialRaw;
-    const anyDirty = formDirty || rawDirty;
+    const scopeDirty = !isExisting && (scope.scope !== initialScope.scope || scope.workspacePath !== initialScope.workspacePath);
+    const anyDirty = formDirty || rawDirty || scopeDirty;
     const bothDirty = formDirty && rawDirty;
     const effectiveMode = rawDirty && (!formDirty || mode === 'raw') ? 'raw' : 'form';
 
@@ -83,13 +93,13 @@ const { SkillEditor } = (() => {
           setBackupFailed((previous) => previous ? false : previous);
           return;
         }
-        window.localStorage.setItem(draftStorageKey, JSON.stringify({ form, raw, mode, baseUpdatedAt, savedAt: Date.now() }));
+        window.localStorage.setItem(draftStorageKey, JSON.stringify({ form, raw, mode, scope, baseUpdatedAt, savedAt: Date.now() }));
         setBackupFailed((previous) => previous ? false : previous);
       } catch (_error) {
         // Storage may be unavailable or full; editing and explicit saves still work.
         setBackupFailed(Boolean(anyDirty));
       }
-    }, [draftStorageKey, anyDirty, form, raw, mode, baseUpdatedAt]);
+    }, [draftStorageKey, anyDirty, form, raw, mode, scope, baseUpdatedAt]);
 
     const changeField = (field, value) => {
       setForm((previous) => Object.assign({}, previous, { [field]: value }));
@@ -121,6 +131,7 @@ const { SkillEditor } = (() => {
       if (savingRef.current) return;
       setForm(initialForm);
       setRaw(initialRaw);
+      setScope(initialScope);
       setRestoredNotice(false);
       setError(null);
       setFieldErrors({});
@@ -140,6 +151,10 @@ const { SkillEditor } = (() => {
           return;
         }
         payload = { id: detail ? detail.id : null, rawContent: normalizeLf(raw) };
+        if (!isExisting && scope.scope === 'project') {
+          payload.scope = 'project';
+          payload.workspacePath = scope.workspacePath;
+        }
       } else {
         const name = String(form.name || '').trim();
         const description = String(form.description || '').trim();
@@ -162,6 +177,10 @@ const { SkillEditor } = (() => {
           modelInvocable: Boolean(form.modelInvocable),
           userInvocable: Boolean(form.userInvocable),
         };
+        if (!isExisting && scope.scope === 'project') {
+          payload.scope = 'project';
+          payload.workspacePath = scope.workspacePath;
+        }
       }
       savingRef.current = true;
       setSaving(true);
@@ -213,17 +232,33 @@ const { SkillEditor } = (() => {
       : '';
 
     let previewPath;
+    const projectBase = isExisting && detailScope.scope === 'project'
+      ? joinPath(detailScope.workspacePath, '.dsh/skills')
+      : null;
+    const newBase = !isExisting && scope.scope === 'project' && scope.workspacePath
+      ? joinPath(scope.workspacePath, '.dsh/skills')
+      : null;
+    const previewDir = projectBase || newBase || props.libraryDir || '';
     if (detail && detail.editable) {
       if (detail.kind === 'flat') {
-        previewPath = detail.path && form.name.trim() === detail.name ? detail.path : joinPath(props.libraryDir || '', (form.name.trim() || '<name>') + '.md');
+        previewPath = detail.path && form.name.trim() === detail.name ? detail.path : joinPath(previewDir, (form.name.trim() || '<name>') + '.md');
       } else {
-        previewPath = detail.path || joinPath(props.libraryDir || '', (form.name.trim() || '<name>') + '/SKILL.md');
+        previewPath = detail.path || joinPath(previewDir, (form.name.trim() || '<name>') + '/SKILL.md');
       }
     } else {
-      previewPath = joinPath(props.libraryDir || '', (form.name.trim() || '<name>') + '/SKILL.md');
+      previewPath = joinPath(previewDir, (form.name.trim() || '<name>') + '/SKILL.md');
     }
 
     const heading = detail ? detail.name : (props.sourceName ? t('editor.copyTitle') : (form.name.trim() || t('editor.newTitle')));
+    const scopeBadgeText = isExisting
+      ? sourceLabel(t, detail)
+      : (scope.scope === 'project'
+        ? tr(t, 'scope.projectShort', { name: (function () {
+            const workspaces = Array.isArray(props.workspaces) ? props.workspaces : [];
+            const ws = workspaces.find((item) => item && item.path === scope.workspacePath);
+            return ws && ws.title ? ws.title : t('scope.workspaceFallback');
+          })() })
+        : t('source.library'));
     const canSave = !saving && (anyDirty || !isExisting);
     const inputNameId = 'skc-skill-name';
     const inputDescId = 'skc-skill-description';
@@ -410,7 +445,7 @@ const { SkillEditor } = (() => {
           h(
             'div',
             { className: 'skc-detailBadges' },
-            h(Badge, { tone: 'accent' }, t('source.library')),
+            h(Badge, { tone: 'accent' }, scopeBadgeText),
             detail && detail.valid === false ? h(Badge, { tone: 'danger' }, t('badge.invalid')) : null,
             detail && detail.shadowedBy ? h(Badge, { tone: 'warn' }, t('badge.shadowed')) : null,
             detail && detail.duplicateInLibrary ? h(Badge, { tone: 'warn' }, t('badge.duplicate')) : null,
@@ -442,6 +477,17 @@ const { SkillEditor } = (() => {
         h('span', null, t('field.path.label')),
         h('span', { className: 'skc-mono' }, previewPath),
       ),
+      !isExisting ? h(ScopeSelect, {
+        t,
+        scope: scope.scope,
+        workspacePath: scope.workspacePath,
+        workspaces: props.workspaces,
+        id: 'skc-editor-scope',
+        helpId: 'skc-editor-scope-help',
+        describedBy: 'skc-editor-scope-help',
+        disabled: saving,
+        onChange: (next) => { setScope(next); setError(null); },
+      }) : null,
       restoredNotice ? h(Notice, { tone: 'info' }, t('editor.draftRestored')) : null,
       backupFailed ? h(Notice, { tone: 'warn' }, t('editor.backupFailed')) : null,
       props.sourceName ? h(Notice, { tone: 'info' }, t('editor.copiedHint')) : null,

@@ -39,7 +39,7 @@ const { renderLibraryDialog } = (() => {
             tr(t, 'confirm.delete.body', { name: modal.skill.name, path: modal.skill.path || (state && state.libraryDir) || modal.skill.name }),
           )
         : modal.type === 'import'
-          ? h(ImportModal, { t, returnFocus: modal.returnFocus, onClose: () => setModal(null), onWrites: handleImportWrites })
+          ? h(ImportModal, { t, returnFocus: modal.returnFocus, onClose: () => setModal(null), onWrites: handleImportWrites, workspaces: state && Array.isArray(state.workspaces) ? state.workspaces : [] })
           : null;
   }
   return { renderLibraryDialog };

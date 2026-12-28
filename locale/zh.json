@@ -252,6 +252,12 @@
     "error.field.invalid_raw": "SKILL.md 未通过校验。",
     "error.field.invalid_archive": "ZIP 结构或内容不符合要求。",
     "error.field.unknown": "此项无效。",
-    "library.errorTitle": "无法加载技能库"
+    "library.errorTitle": "无法加载技能库",
+    "scope.label": "保存位置",
+    "scope.global": "全局技能库",
+    "scope.project": "项目：{name}",
+    "scope.workspaceFallback": "当前项目",
+    "scope.help": "全局技能写入共享技能库，对所有会话可用；项目技能写入该项目根的 .dsh/skills 目录，只在该项目生效。",
+    "filter.project": "项目技能"
   }
 }

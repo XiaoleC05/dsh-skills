@@ -9,12 +9,13 @@
 | 能力 | 说明 |
 | --- | --- |
 | 侧边栏入口 | 注册全局面板 `技能库`（英文界面为 `Skills`），只作为侧边栏全局面板项出现；点击打开主区域控制台。不会在界面左下角额外显示入口。与 DSH 主题、明暗模式和中文/英文界面一致。Workbench 启用时侧边栏入口仍保持显示，工作台首页的 **技能库** 卡片也可打开同一面板。 |
-| 浏览与筛选 | 列出本地技能库、工作区技能、用户 `.agents` 目录、内置技能和注册表额外来源；可按“全部 / 技能库 / 其他来源 / 需修复”筛选，支持按名称、描述、来源搜索。 |
-| 保存与编辑 | 新建或编辑本地技能；表单模式编辑 name、description、whenToUse、指令正文和两个调用开关；源文件模式直接编辑完整 `SKILL.md`。支持 `Ctrl/⌘ + S` 保存、未保存提示和放弃确认。未保存的草稿会按技能自动备份在浏览器 `localStorage`，重新打开对应技能（或再次点击“新建技能”）时可恢复；保存、重置或确认放弃更改时清除。 |
+| 浏览与筛选 | 列出本地技能库、项目技能、用户 `.agents` 目录、内置技能和注册表额外来源；可按“全部 / 技能库 / 项目技能 / 其他来源 / 需修复”筛选，支持按名称、描述、来源搜索。 |
+| 保存与编辑 | 新建或编辑技能；表单模式编辑 name、description、whenToUse、指令正文和两个调用开关；源文件模式直接编辑完整 `SKILL.md`。支持 `Ctrl/⌘ + S` 保存、未保存提示和放弃确认。未保存的草稿会按技能自动备份在浏览器 `localStorage`，重新打开对应技能（或再次点击“新建技能”）时可恢复；保存、重置或确认放弃更改时清除。 |
+| 双作用域 | 新建、导入和克隆时可选写入位置：**全局技能库** `$DSH_HOME/skills`（对所有会话可用）或某个已注册 Workspace 的 **项目技能** 目录 `<项目根>/.dsh/skills`（按项目隔离，只对该项目生效；同名时项目技能优先于全局库）。项目技能可直接编辑、修复和删除，仅限其所属项目目录内。 |
 | 管理 | 修改技能名（对应目录/文件会跟随规则处理）、删除整个技能目录（含资源）、查看是否被同名高优先级技能覆盖、定位技能文件路径。 |
 | 导入 | 支持带 YAML frontmatter 的 `.md` / `.markdown`（包括 `SKILL.md`）和单技能 `.zip`。ZIP 会保留 `scripts/`、`references/`、`assets/` 等资源；同名时可选跳过、覆盖或自动重命名。 |
 | 导出 | 将任何有效技能导出为 ZIP，内部为一个 `<skill-name>/` 根目录，包含 `SKILL.md` 及资源文件。 |
-| 只读来源 | 工作区、用户目录、内置包等来源只读可预览、可导出。点击 **复制到技能库** 会立即完整克隆为一个本地技能（自动使用 `<name>-copy` 或递增后缀），保留资源文件、未知 frontmatter 与正文，然后可直接编辑。 |
+| 只读来源 | 用户 `.agents` 目录、项目 `.agents/skills`、内置包等来源只读可预览、可导出。点击 **复制到技能库** 会立即完整克隆为一个本地技能（自动使用 `<name>-copy` 或递增后缀），保留资源文件、未知 frontmatter 与正文，然后可直接编辑。 |
 | 异常可见 | 技能库中缺少 `SKILL.md`、frontmatter 无效或调用开关非法的条目仍会列出并标记“需修复”，可在源文件中修正或删除；外部来源的坏条目会被跳过。 |
 | 统一能力（跨引擎） | 同时盘点 DSH、Claude Code、Codex、Pi、Antigravity、Grok Build、OpenCode、Kimi Code、ZCode、Oh My Pi、MiniMax Code 的技能：同名同内容合并绑定，同名异内容标冲突；按引擎给出 `supported / controllable / baseline / enabled`，开关写入稀疏 `policy.json` 并由 harness 读取 `catalog.json`。 |
 | 按引擎生效 | 控制台顶部切换「技能库 / 统一能力」。统一能力里可按名称、11 个引擎以及「全部 / 仅冲突 / 已改」快速筛选；选「全部引擎（只读）」看只读矩阵，选具体引擎后列表只显示该引擎有可切换项的组，并只给 `supported && controllable` 单元格显示开关。首次读取保留各引擎当前有效集合为 baseline；改回 baseline 会删除对应覆盖记录。 |
@@ -23,8 +24,8 @@
 
 1. 在 DSH 侧边栏点击 **技能库**（英文：**Skills**）。
 2. 首次打开时，左侧列表加载技能库与其他来源；右侧默认选中第一个可用技能。
-3. 点击右上角 **新建技能** 或 **导入**，或从列表选择技能。
-4. 编辑本地技能后点击 **保存**。技能写入 `$DSH_HOME/skills/<name>/SKILL.md`，DSH 的文件系统技能提供者会在监视到变化后的下一次技能目录读取中发现它（通常无需重启）。
+3. 点击右上角 **新建技能** 或 **导入**，或从列表选择技能。新建/导入时可用「保存位置」选择写入全局技能库或某个项目的 `.dsh/skills`。
+4. 编辑技能后点击 **保存**。技能写入所选作用域目录，DSH 的文件系统技能提供者会在监视到变化后的下一次技能目录读取中发现它（通常无需重启）。
 5. 要统一管理技能，切到页首的 **统一能力**。首次打开会扫描 DSH 与十个外部引擎，生成能力目录；选择一个引擎，在右侧变体卡中切换。没有开关的格子是只读/不支持，不表示已生效。
 6. 其余操作：
    - **导出 ZIP**：位于本地技能或有预览的只读技能详情右上角；无效条目不能导出。
@@ -80,9 +81,9 @@ user-invocable: true
 
 ### 技能库位置
 
-默认写入 `$DSH_HOME/skills`（`DSH_HOME` 未设置时为 `~/.dsh/skills`）。只读来源包括：
+全局技能库默认写入 `$DSH_HOME/skills`（`DSH_HOME` 未设置时为 `~/.dsh/skills`）。项目作用域写入已注册 Workspace 项目根的 `.dsh/skills`（项目根为最近的含 `.git` 的祖先目录，与 `dsh-skill-filesystem` 一致）。其他来源只读：
 
-- 每个已注册 Workspace 对应项目根的 `.dsh/skills` 与 `.agents/skills`（项目根为最近的含 `.git` 的祖先目录，与 `dsh-skill-filesystem` 一致）。
+- 每个已注册 Workspace 对应项目根的 `.agents/skills`。
 - `$DSH_AGENTS_HOME/skills`（默认 `~/.agents/skills`）。
 - `$DSH_BUNDLED_SKILL_DIR`（若设置）。
 - `ctx.skills.snapshot()` 返回、但不在上述目录中的注册表/运行时技能（仅只读预览和导出）。
@@ -129,7 +130,7 @@ user-invocable: true
 
 ## 已知边界
 
-- 只有 `$DSH_HOME/skills` 是编辑目标；其他来源只读。不会修改项目仓库里的技能。
+- 编辑目标只有两处：全局库 `$DSH_HOME/skills` 与已注册项目根的 `.dsh/skills`；其他来源只读。项目写入会先校验 WorkspacePath 确属当前 DSH 注册的 Workspace，且只写入该项目自己的 `.dsh/skills` 直接子项。
 - 每个 ZIP 只导入一个技能；ZIP64、加密 ZIP、符号链接不支持。
 - 结构化保存只会改写受管字段，未知 frontmatter 块原样保留；但源文件中的 YAML 注释排版可能在结构化保存时移动/重新生成受管字段，源文件模式可保留原文。
 - 后端导出会跳过符号链接；因此带有符号链接资源的技能导出后不会包含链接目标。
@@ -208,7 +209,7 @@ node -e "JSON.parse(require('fs').readFileSync('package.json','utf8'))"
 ├─ src/
 │  ├─ frontmatter.js      # SKILL.md frontmatter 解析、校验、序列化
 │  ├─ zip.js              # 零依赖 ZIP 读写与安全校验
-│  ├─ service.js          # 技能库发现、CRUD、导入导出、冲突与原子写
+│  ├─ service.js          # 技能库发现、全局/项目双作用域 CRUD、导入导出、冲突与原子写
 │  ├─ capability-sources.js # 跨引擎技能发现、哈希与引擎根解析
 │  ├─ capabilities.js     # 统一能力解析、稀疏 policy、catalog.json 与 toggle
 │  └─ http.js             # owner-only HTTP 接口

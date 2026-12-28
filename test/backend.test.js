@@ -8,7 +8,7 @@ import zlib from 'node:zlib';
 import { randomBytes } from 'node:crypto';
 import * as fm from '../src/frontmatter.js';
 import { createZip, readZip, extractSkillArchive, normalizeZipEntryName, crc32, ZipError } from '../src/zip.js';
-import { SkillConsoleService, SkillConsoleError, encodeLibDirId, encodeLibFileId, encodeExtId, encodeRegId, parseSkillId } from '../src/service.js';
+import { SkillConsoleService, SkillConsoleError, encodeLibDirId, encodeLibFileId, encodeExtId, encodeProjDirId, encodeProjFileId, encodeRegId, parseSkillId } from '../src/service.js';
 import { createApiHandler, API_PREFIX, MAX_BODY_BYTES } from '../src/http.js';
 import * as plugin from '../index.js';
 
@@ -589,7 +589,7 @@ test('service: create, state, detail, structured update preserving unknown block
     let state = await service.getState();
     assert.equal(state.libraryDir, path.resolve(libraryDir));
     assert.equal(state.skills.length, 0);
-    assert.deepEqual(state.counts, { total: 0, library: 0, external: 0, invalid: 0, shadowed: 0 });
+    assert.deepEqual(state.counts, { total: 0, library: 0, project: 0, external: 0, invalid: 0, shadowed: 0 });
     assert.deepEqual(state.capabilities, { canEdit: true, canImport: true, canExport: true, maxImportBytes: 10485760 });
     assert.ok(!Number.isNaN(Date.parse(state.generatedAt)));
 
@@ -628,7 +628,7 @@ test('service: create, state, detail, structured update preserving unknown block
     assert.ok(!text.includes('\r'));
 
     state = await service.getState();
-    assert.deepEqual(state.counts, { total: 1, library: 1, external: 0, invalid: 0, shadowed: 0 });
+    assert.deepEqual(state.counts, { total: 1, library: 1, project: 0, external: 0, invalid: 0, shadowed: 0 });
 
     const detail = (await service.getDetail(saved.id)).skill;
     assert.equal(detail.body, '## Steps\n\n1. Read the diff.');
@@ -831,7 +831,7 @@ test('service: invalid library entries, repair, deletion, read-only ids and id v
 
     let state = await service.getState();
     assert.deepEqual(state.skills.map((s) => s.id).sort(), ['lib:dir:bad-header', 'lib:dir:bad-name', 'lib:dir:good-one', 'lib:dir:no-skill']);
-    assert.deepEqual(state.counts, { total: 4, library: 4, external: 0, invalid: 3, shadowed: 0 });
+    assert.deepEqual(state.counts, { total: 4, library: 4, project: 0, external: 0, invalid: 3, shadowed: 0 });
     const noSkill = state.skills.find((s) => s.id === 'lib:dir:no-skill');
     assert.equal(noSkill.valid, false);
     assert.equal(noSkill.editable, true);
@@ -995,11 +995,12 @@ test('service: external roots, project root detection, shadowing and duplicateIn
     assert.equal(dsh.origin, 'workspace');
     assert.deepEqual(dsh.workspace, { path: project, title: 'Project' });
     assert.equal(dsh.kind, 'bundle');
-    assert.equal(dsh.editable, false);
-    assert.equal(dsh.readOnly, true);
+    // Managed project skills are editable inside their own project.
+    assert.equal(dsh.editable, true);
+    assert.equal(dsh.readOnly, false);
     assert.equal(dsh.valid, true);
     assert.equal(dsh.shadowedBy, null);
-    assert.equal(dsh.id, encodeExtId(dshShared));
+    assert.equal(dsh.id, encodeProjDirId(path.join(project, '.dsh', 'skills'), 'shared'));
     assert.equal(dsh.path, dshShared);
     // The project root was scanned once even though two workspaces live inside it.
     assert.equal(all('shared-skill').filter((s) => s.source === 'project-dsh').length, 1);
@@ -1068,7 +1069,8 @@ test('service: external roots, project root detection, shadowing and duplicateIn
     // Counts agree with the list.
     assert.equal(state.counts.total, state.skills.length);
     assert.equal(state.counts.library, state.skills.filter((s) => s.source === 'library').length);
-    assert.equal(state.counts.external, state.counts.total - state.counts.library);
+    assert.equal(state.counts.project, state.skills.filter((s) => s.source === 'project-dsh' || s.source === 'project-agents').length);
+    assert.equal(state.counts.external, state.counts.total - state.counts.library - state.counts.project);
     assert.equal(state.counts.invalid, state.skills.filter((s) => !s.valid).length);
     assert.equal(state.counts.shadowed, state.skills.filter((s) => s.shadowedBy !== null).length);
     assert.equal(state.counts.shadowed, 5);
@@ -1212,9 +1214,9 @@ test('service: registry-only virtual skills, ext verification, export and lazy r
     await expectError(() => service.getDetail(virtual.id), { status: 404, code: 'not_found' });
     env.state.registrySkillImpl = null;
 
-    // ext ids only resolve through a fresh discovery pass; library paths are not ext ids.
-    const extId = encodeExtId(onDiskPath);
-    const onDiskDetail = (await service.getDetail(extId)).skill;
+    // Managed project skills resolve through fresh discovery via proj ids.
+    const projId = encodeProjDirId(path.join(wsA, '.dsh', 'skills'), 'on-disk');
+    const onDiskDetail = (await service.getDetail(projId)).skill;
     assert.equal(onDiskDetail.body, 'On disk body');
     assert.equal(onDiskDetail.kind, 'bundle');
     assert.deepEqual(onDiskDetail.workspace, { path: wsA, title: 'A' });
@@ -1229,8 +1231,8 @@ test('service: registry-only virtual skills, ext verification, export and lazy r
     assert.deepEqual(zipped.entries.map((e) => e.path), ['runtime-helper/SKILL.md']);
     assert.equal(zipped.entries[0].data.toString('utf8'), stateDetail.raw);
 
-    // Export of an ext skill packs its bundle files.
-    const extExport = await service.exportSkill(extId);
+    // Export of a managed project skill packs its bundle files.
+    const extExport = await service.exportSkill(projId);
     assert.equal(extExport.filename, 'on-disk.zip');
     assert.deepEqual(readZip(extExport.buffer).entries.map((e) => e.path), ['on-disk/SKILL.md']);
 
@@ -1247,10 +1249,10 @@ test('service: registry-only virtual skills, ext verification, export and lazy r
     assert.equal(noWorkspaces.skills.some((s) => s.source === 'project-dsh'), false);
     assert.ok(noWorkspaces.skills.some((s) => s.name === 'library-skill'));
 
-    // Remove the ext skill from disk: ext detail and export disappear.
+    // Remove the project skill from disk: its detail and export disappear.
     await fsp.rm(path.dirname(onDiskPath), { recursive: true });
-    await expectError(() => service.getDetail(extId), { status: 404, code: 'not_found' });
-    await expectError(() => service.exportSkill(extId), { status: 404, code: 'not_found' });
+    await expectError(() => service.getDetail(projId), { status: 404, code: 'not_found' });
+    await expectError(() => service.exportSkill(projId), { status: 404, code: 'not_found' });
   } finally {
     await fsp.rm(env.dir, { recursive: true, force: true });
   }
@@ -1338,7 +1340,7 @@ test('service: URL-encoded library ids, symlink entries, unreadable library and 
     // Missing library directory is simply empty; saving recreates it.
     await fsp.rm(broken.libraryDir);
     let state = await broken.service.getState();
-    assert.deepEqual(state.counts, { total: 0, library: 0, external: 0, invalid: 0, shadowed: 0 });
+    assert.deepEqual(state.counts, { total: 0, library: 0, project: 0, external: 0, invalid: 0, shadowed: 0 });
     const created = await broken.service.saveSkill({ name: 'fresh-skill', description: 'Fresh' });
     assert.equal(created.id, 'lib:dir:fresh-skill');
     state = await broken.service.getState();
@@ -2408,6 +2410,176 @@ test('index: apply registers the prefix route and reads optional services lazily
       assert.ok(r.json.skills.some((s) => s.name === 'home-lib'));
     } finally {
       await served2.close();
+    }
+  } finally {
+    await fsp.rm(dir, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------- project scope
+
+test('project scope: create, edit, import, clone and delete stay inside the workspace', async () => {
+  const dir = await newCaseDir('proj-scope');
+  try {
+    const project = path.join(dir, 'project');
+    await fsp.mkdir(path.join(project, '.git'), { recursive: true });
+    const libraryDir = path.join(dir, 'home', 'skills');
+    await fsp.mkdir(libraryDir, { recursive: true });
+    const service = new SkillConsoleService({
+      libraryDir,
+      getWorkspaces: async () => [{ path: project, title: 'Demo' }],
+    });
+
+    const initial = await service.getState();
+    assert.deepEqual(initial.workspaces, [{ path: project, title: 'Demo' }]);
+
+    // Create a skill in the project scope.
+    const created = await service.saveSkill({ name: 'proj-only', description: 'Project skill', body: 'Only for demo', scope: 'project', workspacePath: project });
+    assert.equal(created.skill.source, 'project-dsh');
+    assert.equal(created.skill.editable, true);
+    assert.deepEqual(created.skill.workspace, { path: project, title: 'Demo' });
+    const createdPath = path.join(project, '.dsh', 'skills', 'proj-only', 'SKILL.md');
+    assert.equal(created.skill.path, createdPath);
+    const createdRaw = await fsp.readFile(createdPath, 'utf8');
+    assert.ok(createdRaw.includes('name: "proj-only"'));
+    assert.ok(createdRaw.includes('description: "Project skill"'));
+    assert.ok(createdRaw.endsWith('---\n\nOnly for demo\n'));
+
+    // The same name is still free in the global library: project skills are isolated.
+    const global = await service.saveSkill({ name: 'proj-only', description: 'Global twin', body: 'For everyone' });
+    assert.equal(global.id, 'lib:dir:proj-only');
+    assert.ok(global.skill.shadowedBy, 'the library twin is shadowed by the higher-priority project skill');
+
+    // State exposes the managed project entry with proj ids and project counts.
+    const state = await service.getState();
+    const projEntry = state.skills.find((s) => s.source === 'project-dsh' && s.name === 'proj-only');
+    assert.ok(projEntry);
+    assert.equal(projEntry.id, encodeProjDirId(path.join(project, '.dsh', 'skills'), 'proj-only'));
+    assert.equal(state.counts.project, 1);
+    assert.equal(state.counts.library, 1);
+
+    // Structured edit of the project skill keeps it inside the project.
+    const edited = await service.saveSkill({ id: projEntry.id, name: 'proj-only', description: 'Edited in project', body: 'v2' });
+    assert.equal(edited.skill.path, createdPath);
+    assert.equal(edited.skill.description, 'Edited in project');
+
+    // Import into the project scope, with rename on conflict.
+    const importOne = await service.importSkill('imported.md', b64(skillText({ name: 'imported', description: 'Imported to project' })), 'skip', { scope: 'project', workspacePath: project });
+    assert.equal(importOne.status, 'imported');
+    assert.equal(importOne.id, encodeProjDirId(path.join(project, '.dsh', 'skills'), 'imported'));
+    const importDup = await service.importSkill('imported.md', b64(skillText({ name: 'imported', description: 'v2' })), 'rename', { scope: 'project', workspacePath: project });
+    assert.equal(importDup.status, 'renamed');
+    assert.equal(importDup.id, encodeProjDirId(path.join(project, '.dsh', 'skills'), 'imported-2'));
+
+    // Clone a library skill into the project scope.
+    const cloned = await service.cloneSkill({ id: global.id, name: 'cloned-into-project', scope: 'project', workspacePath: project });
+    assert.equal(cloned.id, encodeProjDirId(path.join(project, '.dsh', 'skills'), 'cloned-into-project'));
+    assert.ok(await fsp.stat(path.join(project, '.dsh', 'skills', 'cloned-into-project', 'SKILL.md')));
+
+    // Unregistered workspace paths are rejected before any write.
+    await expectError(() => service.saveSkill({ name: 'outside', description: 'x', scope: 'project', workspacePath: path.join(dir, 'elsewhere') }), { status: 403, code: 'forbidden' });
+    await expectError(() => service.importSkill('outside.md', b64(skillText({ name: 'outside', description: 'x' })), 'skip', { scope: 'project' }), { status: 400, code: 'invalid_request' });
+    await expectError(() => service.cloneSkill({ id: global.id, name: 'nope', scope: 'project', workspacePath: path.join(dir, 'not-registered') }), { status: 403, code: 'forbidden' });
+    await expectError(() => service.saveSkill({ name: 'bad-scope', description: 'x', scope: 'workspace' }), { status: 400, code: 'invalid_request' });
+    assert.ok(await fsp.stat(path.join(libraryDir, 'proj-only', 'SKILL.md')), 'the global library twin is untouched');
+
+    // Deleting the project skill removes only its own directory.
+    await service.deleteSkill(projEntry.id);
+    await expectError(() => service.getDetail(projEntry.id), { status: 404, code: 'not_found' });
+    assert.ok(await fsp.stat(path.join(libraryDir, 'proj-only', 'SKILL.md')));
+    // Deletion is revalidated: a proj id that no longer resolves is 404, not a blind delete.
+    await expectError(() => service.deleteSkill(projEntry.id), { status: 404, code: 'not_found' });
+
+    const final = await service.getState();
+    assert.equal(final.counts.project, 3);
+    assert.ok(final.skills.every((s) => s.source !== 'project-dsh' || s.name !== 'proj-only'));
+  } finally {
+    await fsp.rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('project scope: nested workspaces share one project root and invalid entries stay repairable', async () => {
+  const dir = await newCaseDir('proj-share');
+  try {
+    const project = path.join(dir, 'project');
+    await fsp.mkdir(path.join(project, '.git'), { recursive: true });
+    const nested = path.join(project, 'sub');
+    const libraryDir = path.join(dir, 'home', 'skills');
+    await fsp.mkdir(libraryDir, { recursive: true });
+    await fsp.mkdir(path.join(project, '.dsh', 'skills', 'broken'), { recursive: true });
+    await fsp.writeFile(path.join(project, '.dsh', 'skills', 'flat-one.md'), skillText({ name: 'flat-one', description: 'Flat in project' }), 'utf8');
+    const service = new SkillConsoleService({
+      libraryDir,
+      getWorkspaces: async () => [{ path: project, title: 'Root' }, { path: nested, title: 'Nested' }],
+    });
+    const state = await service.getState();
+    // Both workspaces resolve to the same project root: the dir is scanned once.
+    assert.equal(state.skills.filter((s) => s.source === 'project-dsh' && s.name === 'flat-one').length, 1);
+    const broken = state.skills.find((s) => s.source === 'project-dsh' && s.name === 'broken');
+    assert.ok(broken, 'invalid project bundles stay listed');
+    assert.equal(broken.valid, false);
+    assert.equal(broken.editable, true);
+    assert.ok(broken.errors.includes('missing_frontmatter'));
+    // Repair the broken entry through the managed save path.
+    const repaired = await service.saveSkill({ id: broken.id, name: 'broken', description: 'Repaired', body: 'Now valid' });
+    assert.equal(repaired.skill.valid, true);
+    // A flat project skill renames within the project directory.
+    const flat = state.skills.find((s) => s.source === 'project-dsh' && s.name === 'flat-one');
+    const renamed = await service.saveSkill({ id: flat.id, name: 'flat-one-renamed', description: 'Flat in project' });
+    assert.equal(renamed.id, encodeProjFileId(path.join(project, '.dsh', 'skills'), 'flat-one-renamed.md'));
+    assert.ok(await fsp.stat(path.join(project, '.dsh', 'skills', 'flat-one-renamed.md')));
+    await assert.rejects(() => fsp.stat(path.join(project, '.dsh', 'skills', 'flat-one.md')), { code: 'ENOENT' });
+  } finally {
+    await fsp.rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('http: project scope save/import/delete flow over the JSON API', async () => {
+  const dir = await newCaseDir('proj-http');
+  try {
+    const project = path.join(dir, 'project');
+    await fsp.mkdir(path.join(project, '.git'), { recursive: true });
+    const libraryDir = path.join(dir, 'home', 'skills');
+    await fsp.mkdir(libraryDir, { recursive: true });
+    const service = new SkillConsoleService({
+      libraryDir,
+      getWorkspaces: async () => [{ path: project, title: 'Demo' }],
+    });
+    const handler = createApiHandler(service, { logger: { error() {} } });
+    const srv = await startHttpServer(handler);
+    try {
+      const { base } = srv;
+      const post = (p, body) =>
+        httpRequest(base, {
+          method: 'POST',
+          path: `/skills-console/api${p}`,
+          headers: { 'content-type': 'application/json' },
+          body: typeof body === 'string' ? body : JSON.stringify(body),
+        });
+      let r = await httpRequest(base, { path: '/skills-console/api/state' });
+      assert.equal(r.status, 200);
+      assert.deepEqual(r.json.workspaces, [{ path: project, title: 'Demo' }]);
+
+      r = await post('/save', { name: 'via-http', description: 'Project over HTTP', scope: 'project', workspacePath: project });
+      assert.equal(r.status, 200);
+      assert.equal(r.json.skill.source, 'project-dsh');
+
+      r = await post('/import', { fileName: 'http-import.md', dataBase64: b64(skillText({ name: 'http-import', description: 'Imported over HTTP' })), mode: 'skip', scope: 'project', workspacePath: project });
+      assert.equal(r.status, 200);
+      assert.equal(r.json.result.status, 'imported');
+
+      r = await httpRequest(base, { path: '/skills-console/api/state' });
+      assert.equal(r.json.counts.project, 2);
+      assert.ok(r.json.skills.some((s) => s.source === 'project-dsh' && s.name === 'via-http'));
+
+      // Deleting through the API works for the managed project entry.
+      const entry = r.json.skills.find((s) => s.source === 'project-dsh' && s.name === 'via-http');
+      r = await post('/delete', { id: entry.id });
+      assert.equal(r.status, 200);
+      const after = await service.getState();
+      assert.equal(after.counts.project, 1);
+    } finally {
+      await srv.close();
     }
   } finally {
     await fsp.rm(dir, { recursive: true, force: true });

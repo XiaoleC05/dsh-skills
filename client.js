@@ -253,7 +253,13 @@ window.__ModuleLoader__.load({
       "error.field.invalid_raw": "SKILL.md 未通过校验。",
       "error.field.invalid_archive": "ZIP 结构或内容不符合要求。",
       "error.field.unknown": "此项无效。",
-      "library.errorTitle": "无法加载技能库"
+      "library.errorTitle": "无法加载技能库",
+      "scope.label": "保存位置",
+      "scope.global": "全局技能库",
+      "scope.project": "项目：{name}",
+      "scope.workspaceFallback": "当前项目",
+      "scope.help": "全局技能写入共享技能库，对所有会话可用；项目技能写入该项目根的 .dsh/skills 目录，只在该项目生效。",
+      "filter.project": "项目技能"
     };
 
     const en = {
@@ -505,7 +511,13 @@ window.__ModuleLoader__.load({
       "error.field.invalid_raw": "SKILL.md failed validation.",
       "error.field.invalid_archive": "The ZIP structure or contents are not valid.",
       "error.field.unknown": "This field is invalid.",
-      "library.errorTitle": "Could not load the skill library"
+      "library.errorTitle": "Could not load the skill library",
+      "scope.label": "Save location",
+      "scope.global": "Global library",
+      "scope.project": "Project: {name}",
+      "scope.workspaceFallback": "Current project",
+      "scope.help": "Global skills are saved in the shared library and apply to every session; project skills are saved inside that project’s .dsh/skills folder and only apply to it.",
+      "filter.project": "Projects"
     };
 
     const CSS_TEXT = `
@@ -923,7 +935,7 @@ window.__ModuleLoader__.load({
       function sourceLabel(t, skill) {
         if (!skill) return t('source.unknown');
         const source = skill.source ? String(skill.source) : '';
-        if (skill.editable || source === 'library') return t('source.library');
+        if (source === 'library' || skill.origin === 'library') return t('source.library');
         if (source === 'project-dsh' || source === 'project-agents' || source === 'workspace' || skill.origin === 'workspace') {
           if (skill.workspace && skill.workspace.title) return skill.workspace.title;
           return t('source.workspace');
@@ -1208,7 +1220,45 @@ window.__ModuleLoader__.load({
         );
       }
 
-      return { Button, IconButton, Badge, Notice, ListLoading, DetailLoading, RetryNotice };
+      // Shared "where does this skill live" picker: the global library or one
+      // registered workspace's managed .dsh/skills directory.
+      const PROJECT_PREFIX = 'project:';
+      function ScopeSelect(props) {
+        const t = props.t;
+        const scope = props.scope === 'project' ? 'project' : 'library';
+        const workspacePath = scope === 'project' ? String(props.workspacePath || '') : '';
+        const workspaces = Array.isArray(props.workspaces) ? props.workspaces.filter((ws) => ws && typeof ws.path === 'string' && ws.path !== '') : [];
+        const value = scope === 'project' && workspacePath ? PROJECT_PREFIX + workspacePath : 'library';
+        const describedBy = props.describedBy || undefined;
+        return h(
+          'div',
+          { className: 'skc-field skc-scopeSelect' },
+          h('label', { className: 'skc-label', htmlFor: props.id }, t('scope.label')),
+          h(
+            'select',
+            {
+              id: props.id,
+              className: 'skc-select',
+              value,
+              'aria-label': t('scope.label'),
+              'aria-describedby': describedBy,
+              disabled: Boolean(props.disabled),
+              'data-skc-scope-select': 'true',
+              onChange: (event) => {
+                const next = event.target.value;
+                if (!props.onChange) return;
+                if (next === 'library') props.onChange({ scope: 'library', workspacePath: '' });
+                else props.onChange({ scope: 'project', workspacePath: next.slice(PROJECT_PREFIX.length) });
+              },
+            },
+            h('option', { value: 'library' }, t('scope.global')),
+            workspaces.map((ws) => h('option', { key: ws.path, value: PROJECT_PREFIX + ws.path }, tr(t, 'scope.project', { name: ws.title || ws.path }))),
+          ),
+          h('p', { className: 'skc-help', id: props.helpId, style: describedBy ? undefined : null }, t('scope.help')),
+        );
+      }
+
+      return { Button, IconButton, Badge, Notice, ListLoading, DetailLoading, RetryNotice, ScopeSelect };
     })();
 
     // client-src/modal.js
@@ -1359,6 +1409,8 @@ window.__ModuleLoader__.load({
         const t = props.t;
         const [files, setFiles] = useState([]);
         const [policy, setPolicy] = useState('skip');
+        const [scope, setScope] = useState('library');
+        const [workspacePath, setWorkspacePath] = useState('');
         const [fileError, setFileError] = useState(null);
         const [busy, setBusy] = useState(false);
         const [progress, setProgress] = useState(null);
@@ -1426,7 +1478,13 @@ window.__ModuleLoader__.load({
                 const dataBase64 = await fileToBase64(entry.file);
                 const data = await apiJson('/import', {
                   method: 'POST',
-                  body: JSON.stringify({ fileName: entry.file.name, dataBase64, mode: policy }),
+                  body: JSON.stringify({
+                    fileName: entry.file.name,
+                    dataBase64,
+                    mode: policy,
+                    scope: scope === 'project' ? 'project' : 'library',
+                    workspacePath: scope === 'project' ? workspacePath : undefined,
+                  }),
                 });
                 const result = data.result || {};
                 collected.push(Object.assign({ key: entry.key, fileName: entry.file.name }, result));
@@ -1501,6 +1559,18 @@ window.__ModuleLoader__.load({
               ),
             ]
           : [
+              h(ScopeSelect, {
+                key: 'scope',
+                t,
+                scope,
+                workspacePath,
+                workspaces: props.workspaces,
+                id: 'skc-import-scope',
+                helpId: 'skc-import-scope-help',
+                disabled: busy,
+                describedBy: 'skc-import-scope-help',
+                onChange: (next) => { setScope(next.scope); setWorkspacePath(next.workspacePath); },
+              }),
               h(
                 'button',
                 {
@@ -1729,6 +1799,11 @@ window.__ModuleLoader__.load({
         const detail = props.detail || null;
         const prefill = props.prefill || null;
         const isExisting = Boolean(detail);
+        // Existing project skills stay in their project; new drafts pick a scope.
+        const detailScope = detail && detail.source === 'project-dsh' && detail.workspace && detail.workspace.path
+          ? { scope: 'project', workspacePath: detail.workspace.path }
+          : { scope: 'library', workspacePath: '' };
+        const initialScope = isExisting ? detailScope : { scope: 'library', workspacePath: '' };
         const initialForm = useMemo(() => ({
           name: detail ? (detail.name || '') : (prefill && prefill.name ? prefill.name : ''),
           description: detail ? (detail.description || '') : (prefill && prefill.description ? prefill.description : ''),
@@ -1759,8 +1834,11 @@ window.__ModuleLoader__.load({
             };
             const restoredRaw = typeof value.raw === 'string' ? value.raw : initialRaw;
             const restoredMode = value.mode === 'raw' || value.mode === 'form' ? value.mode : initialMode;
+            const restoredScope = value.scope === 'project' && typeof value.workspacePath === 'string' && value.workspacePath !== ''
+              ? { scope: 'project', workspacePath: value.workspacePath }
+              : initialScope;
             if (JSON.stringify(restoredForm) === JSON.stringify(initialForm) && restoredRaw === initialRaw) return null;
-            return { form: restoredForm, raw: restoredRaw, mode: restoredMode };
+            return { form: restoredForm, raw: restoredRaw, mode: restoredMode, scope: restoredScope };
           } catch (_error) {
             return null;
           }
@@ -1768,6 +1846,7 @@ window.__ModuleLoader__.load({
         const [form, setForm] = useState(storedDraft ? storedDraft.form : initialForm);
         const [raw, setRaw] = useState(storedDraft ? storedDraft.raw : initialRaw);
         const [mode, setMode] = useState(storedDraft ? storedDraft.mode : initialMode);
+        const [scope, setScope] = useState(storedDraft && storedDraft.scope ? storedDraft.scope : initialScope);
         const [restoredNotice, setRestoredNotice] = useState(Boolean(storedDraft));
         const [backupFailed, setBackupFailed] = useState(false);
         const [saving, setSaving] = useState(false);
@@ -1779,7 +1858,8 @@ window.__ModuleLoader__.load({
 
         const formDirty = useMemo(() => JSON.stringify(form) !== JSON.stringify(initialForm), [form, initialForm]);
         const rawDirty = raw !== initialRaw;
-        const anyDirty = formDirty || rawDirty;
+        const scopeDirty = !isExisting && (scope.scope !== initialScope.scope || scope.workspacePath !== initialScope.workspacePath);
+        const anyDirty = formDirty || rawDirty || scopeDirty;
         const bothDirty = formDirty && rawDirty;
         const effectiveMode = rawDirty && (!formDirty || mode === 'raw') ? 'raw' : 'form';
 
@@ -1802,13 +1882,13 @@ window.__ModuleLoader__.load({
               setBackupFailed((previous) => previous ? false : previous);
               return;
             }
-            window.localStorage.setItem(draftStorageKey, JSON.stringify({ form, raw, mode, baseUpdatedAt, savedAt: Date.now() }));
+            window.localStorage.setItem(draftStorageKey, JSON.stringify({ form, raw, mode, scope, baseUpdatedAt, savedAt: Date.now() }));
             setBackupFailed((previous) => previous ? false : previous);
           } catch (_error) {
             // Storage may be unavailable or full; editing and explicit saves still work.
             setBackupFailed(Boolean(anyDirty));
           }
-        }, [draftStorageKey, anyDirty, form, raw, mode, baseUpdatedAt]);
+        }, [draftStorageKey, anyDirty, form, raw, mode, scope, baseUpdatedAt]);
 
         const changeField = (field, value) => {
           setForm((previous) => Object.assign({}, previous, { [field]: value }));
@@ -1840,6 +1920,7 @@ window.__ModuleLoader__.load({
           if (savingRef.current) return;
           setForm(initialForm);
           setRaw(initialRaw);
+          setScope(initialScope);
           setRestoredNotice(false);
           setError(null);
           setFieldErrors({});
@@ -1859,6 +1940,10 @@ window.__ModuleLoader__.load({
               return;
             }
             payload = { id: detail ? detail.id : null, rawContent: normalizeLf(raw) };
+            if (!isExisting && scope.scope === 'project') {
+              payload.scope = 'project';
+              payload.workspacePath = scope.workspacePath;
+            }
           } else {
             const name = String(form.name || '').trim();
             const description = String(form.description || '').trim();
@@ -1881,6 +1966,10 @@ window.__ModuleLoader__.load({
               modelInvocable: Boolean(form.modelInvocable),
               userInvocable: Boolean(form.userInvocable),
             };
+            if (!isExisting && scope.scope === 'project') {
+              payload.scope = 'project';
+              payload.workspacePath = scope.workspacePath;
+            }
           }
           savingRef.current = true;
           setSaving(true);
@@ -1932,17 +2021,33 @@ window.__ModuleLoader__.load({
           : '';
 
         let previewPath;
+        const projectBase = isExisting && detailScope.scope === 'project'
+          ? joinPath(detailScope.workspacePath, '.dsh/skills')
+          : null;
+        const newBase = !isExisting && scope.scope === 'project' && scope.workspacePath
+          ? joinPath(scope.workspacePath, '.dsh/skills')
+          : null;
+        const previewDir = projectBase || newBase || props.libraryDir || '';
         if (detail && detail.editable) {
           if (detail.kind === 'flat') {
-            previewPath = detail.path && form.name.trim() === detail.name ? detail.path : joinPath(props.libraryDir || '', (form.name.trim() || '<name>') + '.md');
+            previewPath = detail.path && form.name.trim() === detail.name ? detail.path : joinPath(previewDir, (form.name.trim() || '<name>') + '.md');
           } else {
-            previewPath = detail.path || joinPath(props.libraryDir || '', (form.name.trim() || '<name>') + '/SKILL.md');
+            previewPath = detail.path || joinPath(previewDir, (form.name.trim() || '<name>') + '/SKILL.md');
           }
         } else {
-          previewPath = joinPath(props.libraryDir || '', (form.name.trim() || '<name>') + '/SKILL.md');
+          previewPath = joinPath(previewDir, (form.name.trim() || '<name>') + '/SKILL.md');
         }
 
         const heading = detail ? detail.name : (props.sourceName ? t('editor.copyTitle') : (form.name.trim() || t('editor.newTitle')));
+        const scopeBadgeText = isExisting
+          ? sourceLabel(t, detail)
+          : (scope.scope === 'project'
+            ? tr(t, 'scope.projectShort', { name: (function () {
+                const workspaces = Array.isArray(props.workspaces) ? props.workspaces : [];
+                const ws = workspaces.find((item) => item && item.path === scope.workspacePath);
+                return ws && ws.title ? ws.title : t('scope.workspaceFallback');
+              })() })
+            : t('source.library'));
         const canSave = !saving && (anyDirty || !isExisting);
         const inputNameId = 'skc-skill-name';
         const inputDescId = 'skc-skill-description';
@@ -2129,7 +2234,7 @@ window.__ModuleLoader__.load({
               h(
                 'div',
                 { className: 'skc-detailBadges' },
-                h(Badge, { tone: 'accent' }, t('source.library')),
+                h(Badge, { tone: 'accent' }, scopeBadgeText),
                 detail && detail.valid === false ? h(Badge, { tone: 'danger' }, t('badge.invalid')) : null,
                 detail && detail.shadowedBy ? h(Badge, { tone: 'warn' }, t('badge.shadowed')) : null,
                 detail && detail.duplicateInLibrary ? h(Badge, { tone: 'warn' }, t('badge.duplicate')) : null,
@@ -2161,6 +2266,17 @@ window.__ModuleLoader__.load({
             h('span', null, t('field.path.label')),
             h('span', { className: 'skc-mono' }, previewPath),
           ),
+          !isExisting ? h(ScopeSelect, {
+            t,
+            scope: scope.scope,
+            workspacePath: scope.workspacePath,
+            workspaces: props.workspaces,
+            id: 'skc-editor-scope',
+            helpId: 'skc-editor-scope-help',
+            describedBy: 'skc-editor-scope-help',
+            disabled: saving,
+            onChange: (next) => { setScope(next); setError(null); },
+          }) : null,
           restoredNotice ? h(Notice, { tone: 'info' }, t('editor.draftRestored')) : null,
           backupFailed ? h(Notice, { tone: 'warn' }, t('editor.backupFailed')) : null,
           props.sourceName ? h(Notice, { tone: 'info' }, t('editor.copiedHint')) : null,
@@ -3346,8 +3462,10 @@ window.__ModuleLoader__.load({
               const removed = previous.skills.find((item) => item.id === target.id);
               if (!removed) return previous;
               const skills = previous.skills.filter((item) => item.id !== target.id);
-              const library = skills.filter((item) => item.editable).length;
-              const counts = { ...previous.counts, total: skills.length, library, external: skills.length - library, invalid: skills.filter((item) => item.valid === false).length, shadowed: skills.filter((item) => item.shadowedBy).length };
+              const isProjectItem = (item) => item.source === 'project-dsh' || item.source === 'project-agents';
+              const library = skills.filter((item) => item.source === 'library').length;
+              const project = skills.filter(isProjectItem).length;
+              const counts = { ...previous.counts, total: skills.length, library, project, external: skills.length - library - project, invalid: skills.filter((item) => item.valid === false).length, shadowed: skills.filter((item) => item.shadowedBy).length };
               return { ...previous, skills, counts };
             });
             setModal(null);
@@ -3478,15 +3596,18 @@ window.__ModuleLoader__.load({
         const { state, loading, loadError, refreshing, selection, detail, detailLoading, detailError, setDetailNonce, onDirtyChange, filter, setFilter, query, setQuery, modal, exportingId, cloningId, openModal, guardAction, handleSaved, handleRefresh, handleRetryLoad, handleExport, handleClone } = library;
         const skills = state && Array.isArray(state.skills) ? state.skills : EMPTY_SKILLS;
         const countsSource = state && state.counts ? state.counts : null;
-        const libraryCount = countsSource && typeof countsSource.library === 'number' ? countsSource.library : skills.filter((item) => item.editable).length;
+        const isProject = (item) => item.source === 'project-dsh' || item.source === 'project-agents';
+        const libraryCount = countsSource && typeof countsSource.library === 'number' ? countsSource.library : skills.filter((item) => item.source === 'library').length;
+        const projectCount = countsSource && typeof countsSource.project === 'number' ? countsSource.project : skills.filter(isProject).length;
         const totalCount = countsSource && typeof countsSource.total === 'number' ? countsSource.total : skills.length;
-        const externalCount = countsSource && typeof countsSource.external === 'number' ? countsSource.external : Math.max(0, totalCount - libraryCount);
+        const externalCount = countsSource && typeof countsSource.external === 'number' ? countsSource.external : Math.max(0, totalCount - libraryCount - projectCount);
         const invalidCount = countsSource && typeof countsSource.invalid === 'number' ? countsSource.invalid : skills.filter((item) => item.valid === false).length;
         const queryText = query.trim().toLowerCase();
         const filtered = useMemo(() => {
           return skills.filter((item) => {
-            if (filter === 'library' && !item.editable) return false;
-            if (filter === 'external' && item.editable) return false;
+            if (filter === 'library' && item.source !== 'library') return false;
+            if (filter === 'project' && !isProject(item)) return false;
+            if (filter === 'external' && (item.source === 'library' || isProject(item))) return false;
             if (filter === 'invalid' && item.valid !== false) return false;
             if (queryText) {
               const haystack = [item.name, item.description, item.whenToUse, item.source, sourceLabel(t, item), item.workspace && item.workspace.title, item.workspace && item.workspace.path]
@@ -3500,6 +3621,7 @@ window.__ModuleLoader__.load({
         const tabs = [
           { id: 'all', label: t('filter.all'), count: totalCount },
           { id: 'library', label: t('filter.library'), count: libraryCount },
+          { id: 'project', label: t('filter.project'), count: projectCount },
           { id: 'external', label: t('filter.external'), count: externalCount },
           { id: 'invalid', label: t('filter.invalid'), count: invalidCount, danger: true },
         ];
@@ -3662,6 +3784,7 @@ window.__ModuleLoader__.load({
                 prefill: selection.prefill,
                 sourceName: selection.sourceName,
                 libraryDir: state ? state.libraryDir : '',
+                workspaces: state && Array.isArray(state.workspaces) ? state.workspaces : [],
                 shortcutEnabled: view === 'library' && !modal,
                 exporting: false,
                 onDirtyChange,
@@ -3707,6 +3830,7 @@ window.__ModuleLoader__.load({
                       prefill: null,
                       sourceName: null,
                       libraryDir: state ? state.libraryDir : '',
+                      workspaces: state && Array.isArray(state.workspaces) ? state.workspaces : [],
                       shortcutEnabled: view === 'library' && !modal,
                       exporting: exportingId === detail.id,
                       onDirtyChange,
@@ -3814,7 +3938,7 @@ window.__ModuleLoader__.load({
                 tr(t, 'confirm.delete.body', { name: modal.skill.name, path: modal.skill.path || (state && state.libraryDir) || modal.skill.name }),
               )
             : modal.type === 'import'
-              ? h(ImportModal, { t, returnFocus: modal.returnFocus, onClose: () => setModal(null), onWrites: handleImportWrites })
+              ? h(ImportModal, { t, returnFocus: modal.returnFocus, onClose: () => setModal(null), onWrites: handleImportWrites, workspaces: state && Array.isArray(state.workspaces) ? state.workspaces : [] })
               : null;
       }
       return { renderLibraryDialog };

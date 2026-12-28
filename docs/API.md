@@ -105,8 +105,9 @@ Returns all summaries plus counts.
   "ok": true,
   "generatedAt": "2026-12-18T01:00:00.000Z",
   "libraryDir": "D:\\Users\\me\\.dsh\\skills",
+  "workspaces": [{ "path": "D:\\code\\demo", "title": "demo" }],
   "skills": [ /* summary items */ ],
-  "counts": { "total": 3, "library": 1, "external": 2, "invalid": 0, "shadowed": 0 },
+  "counts": { "total": 3, "library": 1, "project": 1, "external": 1, "invalid": 0, "shadowed": 0 },
   "capabilities": {
     "canEdit": true,
     "canImport": true,
@@ -159,7 +160,7 @@ Registry-only skills synthesize `raw` from their definition. Unknown id → 404.
 
 ## POST /save
 
-Create or update a library skill. Either structured fields or `rawContent`:
+Create or update a skill. Either structured fields or `rawContent`:
 
 ```json
 {
@@ -169,7 +170,9 @@ Create or update a library skill. Either structured fields or `rawContent`:
   "whenToUse": "Before opening a pull request",
   "body": "## Steps\n\n1. Read the diff.",
   "modelInvocable": true,
-  "userInvocable": true
+  "userInvocable": true,
+  "scope": "project",
+  "workspacePath": "D:\\code\\demo"
 }
 ```
 
@@ -178,6 +181,16 @@ or:
 ```json
 { "id": "lib:dir:code-review", "rawContent": "---\nname: code-review\n...\n---\n..." }
 ```
+
+Scope: a new skill without an `id` defaults to `scope: "library"` (the global
+`<libraryDir>`); `scope: "project"` writes into the managed `.dsh/skills`
+directory of the registered workspace named by `workspacePath`, which is
+re-validated against the live workspace registry on every call (unknown
+workspace → 403 `forbidden`; missing `workspacePath` → 400 `invalid_request`).
+Existing skills are edited in place via their id: `lib:` ids stay in the global
+library, `proj:` ids stay inside their own project's `.dsh/skills`. The two
+scopes share no namespace: the same name may exist globally and per project,
+and the higher-priority project copy shadows the library copy in the UI.
 
 Validation: `name` matches `^[a-z0-9]+(?:-[a-z0-9]+)*$` and is not a Windows
 reserved device name; `description` is non-empty; flag fields are booleans when
@@ -190,10 +203,10 @@ scalars produced by JSON string serialization.
 
 Saving rules:
 
-- New skill: directory bundle `<libraryDir>/<name>/SKILL.md`. A same-named
-  library skill or an occupied `<libraryDir>/<name>` path is a 409 `conflict`.
+- New skill: directory bundle `<target>/<name>/SKILL.md`. A same-named skill in
+  the same scope or an occupied `<target>/<name>` path is a 409 `conflict`.
 - Existing bundle: rewrite its `SKILL.md` in place. Changing `name` is allowed
-  when no *other* library skill uses the new name; keep the directory.
+  when no *other* skill in the same scope uses the new name; keep the directory.
 - Existing flat file: rewrite in place; if `name` changes, rename the file to
   `<newName>.md` when free, else 409 `conflict`. The response carries the new id.
 - Existing invalid entry: structured save repairs it using the directory/file
@@ -211,7 +224,9 @@ Validation failures return 422 `invalid_skill` with `fieldErrors`, e.g.
 { "id": "lib:dir:code-review" }
 ```
 
-Removes the library directory (including resources) or flat file. Read-only
+Removes the library directory (including resources) or flat file, or a managed
+project skill inside its own project's `.dsh/skills` (`proj:` ids are
+re-validated against live discovery before removal). Read-only
 ids → 403 `read_only`; missing → 404 `not_found`. Response: `{ "ok": true, "id": "..." }`.
 
 ## POST /import
@@ -220,12 +235,17 @@ ids → 403 `read_only`; missing → 404 `not_found`. Response: `{ "ok": true, "
 {
   "fileName": "code-review.zip",
   "dataBase64": "UEsDB...",
-  "mode": "skip"
+  "mode": "skip",
+  "scope": "project",
+  "workspacePath": "D:\\code\\demo"
 }
 ```
 
 `fileName` must end in `.md`, `.markdown`, or `.zip`. `mode` is `skip`
-(default), `overwrite`, or `rename`.
+(default), `overwrite`, or `rename`. `scope` selects the target: `library`
+(default, `<libraryDir>`) or `project` (the managed `.dsh/skills` directory of
+the registered workspace named by `workspacePath`; unknown workspace → 403).
+Conflict detection is scoped to the chosen target.
 
 - Markdown: UTF-8 text with valid frontmatter; saved as `<name>/SKILL.md`.
   (DSH flat `.md` files and `SKILL.md` files both use this format.)
@@ -237,10 +257,10 @@ ids → 403 `read_only`; missing → 404 `not_found`. Response: `{ "ok": true, "
   paths, drive/ADS colons, Windows reserved names, and multiple skill roots are
   rejected with 422 `invalid_archive` (or 413 `too_large`).
 - Conflicts are detected by frontmatter name and by target directory
-  `<libraryDir>/<name>`:
+  `<target>/<name>` in the chosen scope:
   - `skip`: return 200 with `status: "skipped"`, `reason: "conflict"`.
-  - `overwrite`: remove existing library entries with the same skill name,
-    then write `<libraryDir>/<name>/`. If a different non-skill entry occupies
+  - `overwrite`: remove existing entries with the same skill name in the target
+    scope, then write `<target>/<name>/`. If a different non-skill entry occupies
     that directory, return 409 `conflict` instead of deleting it.
   - `rename`: choose `<name>-2`, `<name>-3`, … free of name and path conflicts,
     rewrite the `name` field, and import under the new folder. Unknown fields
@@ -267,13 +287,17 @@ Response:
 
 ## POST /clone
 
-Copies any valid skill (read-only or library) into a new library bundle, preserving all resource files and the original raw frontmatter before renaming.
+Copies any valid skill (read-only, library, or project) into a new bundle, preserving all resource files and the original raw frontmatter before renaming.
 
 ```json
-{ "id": "ext:...", "name": "code-review-copy" }
+{ "id": "ext:...", "name": "code-review-copy", "scope": "project", "workspacePath": "D:\\code\\demo" }
 ```
 
-- `name` must be a valid skill name and free of name/path conflicts in `<libraryDir>`; otherwise 422 `invalid_skill` or 409 `conflict`.
+- `scope` defaults to `library` (`<libraryDir>`); `scope: "project"` clones into
+  the managed `.dsh/skills` directory of the registered workspace named by
+  `workspacePath` (unknown workspace → 403).
+- `name` must be a valid skill name and free of name/path conflicts in the
+  target scope; otherwise 422 `invalid_skill` or 409 `conflict`.
 - The source `SKILL.md` gets only its `name` field rewritten when the target name differs; unknown frontmatter blocks, body, and every resource file byte are preserved. Flat sources become a bundle directory.
 - Registry-only virtual skills are synthesized from `ctx.skills.get()`.
 - Writes go through a hidden staging directory then a rename; failures clean up the staging directory.
