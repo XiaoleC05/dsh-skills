@@ -1,6 +1,6 @@
 ---
 name: expo-design-system
-description: Create or extend an Expo app's theme, design tokens, and reusable component conventions. Use for inconsistent styling, generic or AI-generated screens, component libraries, or audits of hardcoded colors, spacing, and fonts. Works with existing NativeWind, Tamagui, Restyle, and Unistyles systems. For platform styling and native controls, use expo-native-ui; for new app folder layouts, use expo-project-structure.
+description: "搭建或扩展 Expo 应用的主题、设计令牌与可复用组件规范，排查硬编码样式。"
 license: MIT
 ---
 

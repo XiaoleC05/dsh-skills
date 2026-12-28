@@ -1,6 +1,6 @@
 ---
 name: tauri-app-frontend-selection
-description: Guidance for selecting and configuring frontend frameworks for Tauri v2 with static export compatibility.
+description: "Tauri v2 前端框架选型与配置，兼顾静态导出（SSG）兼容性。"
 license: Apache-2.0
 ---
 
