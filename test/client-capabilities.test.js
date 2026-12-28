@@ -89,28 +89,6 @@ function makeCatalog() {
         ],
       },
     ],
-    mcp: [
-      {
-        id: 'mcp:github',
-        name: 'github',
-        conflict: false,
-        duplicateCount: 2,
-        variants: [
-          {
-            id: 'mc_1234567890ab',
-            name: 'github',
-            transport: 'stdio',
-            fingerprint: 'fp_1234abcd',
-            origin: 'native',
-            bindings: [{ engine: 'claude-code', label: 'Claude Code · 用户 MCP', path: '~/.claude.json' }],
-            engines: makeVariantEngines({
-              dsh: { controllable: false, reason: 'not_controllable' },
-              'oh-my-pi': { supported: false, controllable: false, baseline: false, enabled: false, overridden: false, reason: 'unsupported' },
-            }),
-          },
-        ],
-      },
-    ],
     policy: {},
     summary: {},
   };
@@ -118,9 +96,8 @@ function makeCatalog() {
 
 function makeScopedGroup(kind, index, options) {
   const opts = options || {};
-  const isMcp = kind === 'mcp';
-  const prefix = isMcp ? 'mc' : 'sk';
-  const name = (isMcp ? 'server-' : 'skill-') + String(index).padStart(2, '0');
+  const prefix = 'sk';
+  const name = 'skill-' + String(index).padStart(2, '0');
   const key = name.replace(/-/g, '_');
   const conflict = opts.conflict === true;
   const variantCount = conflict ? 2 : 1;
@@ -138,12 +115,8 @@ function makeScopedGroup(kind, index, options) {
     if (v === 0 && opts.claudeOverride) overrides['claude-code'] = { baseline: true, enabled: false, overridden: true };
     const engines = makeVariantEngines(overrides);
     const owner = v === 0 && opts.claudeOverride ? 'claude-code' : (opts.dshUnsupported ? 'codex' : 'dsh');
-    const bindings = [isMcp
-      ? { engine: owner, label: 'Binding ' + name + '.' + v, path: 'C:\\config\\' + name + '.' + v + '.json' }
-      : { engine: owner, label: 'Binding ' + name + '.' + v, path: 'C:\\skills\\' + name + '\\' + v + '\\SKILL.md' }];
-    const variant = isMcp
-      ? { id: prefix + '_' + key + '_' + v, name, transport: 'stdio', fingerprint: 'fp_' + key + '_' + v, origin: 'external', bindings, engines }
-      : { id: prefix + '_' + key + '_' + v, name, description: 'Description for ' + name, hash: 'hash_' + key + '_' + v, origin: 'external', bindings, engines };
+    const bindings = [{ engine: owner, label: 'Binding ' + name + '.' + v, path: 'C:\\skills\\' + name + '\\' + v + '\\SKILL.md' }];
+    const variant = { id: prefix + '_' + key + '_' + v, name, description: 'Description for ' + name, hash: 'hash_' + key + '_' + v, origin: 'external', bindings, engines };
     variants.push(variant);
   }
   let duplicateCount = variantCount;
@@ -154,16 +127,16 @@ function makeScopedGroup(kind, index, options) {
     }
   }
   return {
-    id: (isMcp ? 'mcp:' : 'skill:') + name,
+    id: 'skill:' + name,
     name,
-    description: isMcp ? undefined : 'Description for ' + name,
+    description: 'Description for ' + name,
     conflict,
     duplicateCount,
     variants,
   };
 }
 
-// 16 skill groups: DSH can see 9, Kimi Code sees none. MCP has 3 groups (2 for DSH).
+// 16 skill groups: DSH can see 9, Kimi Code sees none.
 // All-engine: 6 conflicts, 4 changed groups. DSH: 4 conflicts, 2 changed groups.
 function makeScopedCatalog() {
   const specs = [
@@ -190,11 +163,6 @@ function makeScopedCatalog() {
     storageDir: 'D:\\storages\\dsh-skills-console',
     engines: makeEngines(),
     skills: specs.map((spec, index) => makeScopedGroup('skill', index + 1, Object.assign({ kimiUnsupported: true }, spec))),
-    mcp: [
-      makeScopedGroup('mcp', 1, { conflict: true, kimiUnsupported: true }),
-      makeScopedGroup('mcp', 2, { dshOverride: true, kimiUnsupported: true }),
-      makeScopedGroup('mcp', 3, { dshUnsupported: true, kimiUnsupported: true }),
-    ],
     policy: {},
     summary: {},
   };
@@ -380,7 +348,7 @@ function controllerStub(overrides) {
 }
 
 function findVariant(catalog, kind, variantId) {
-  const groups = kind === 'mcp' ? catalog.mcp : catalog.skills;
+  const groups = catalog.skills;
   for (const group of groups) {
     for (const variant of group.variants || []) {
       if (variant.id === variantId) return variant;
@@ -413,9 +381,9 @@ test('client module loads and registers matching zh/en capability dictionaries',
   assert.equal(en['view.capabilities'], 'Unified capabilities');
   assert.equal(zh['cap.title'], '统一能力');
   assert.equal(zh['cap.kind.skill'], '技能');
-  assert.equal(zh['cap.kind.mcp'], 'MCP');
   assert.equal(en['cap.kind.skill'], 'Skills');
-  assert.equal(en['cap.kind.mcp'], 'MCP');
+  assert.ok(!Object.prototype.hasOwnProperty.call(zh, 'cap.kind.mcp'), 'the MCP kind copy is gone');
+  assert.ok(!Object.prototype.hasOwnProperty.call(en, 'cap.kind.mcp'), 'the MCP kind copy is gone');
   assert.equal(zh['cap.engine.all'], '全部引擎（只读）');
   assert.equal(en['cap.engine.all'], 'All engines (read-only)');
   assert.ok(zh['cap.engine.modeAll'].includes('全部引擎（只读）'));
@@ -495,10 +463,10 @@ test('capability helpers implement cell, engine, filter, and toggle-response rul
   const skillRequest = buildToggleRequest('skill', 'sk_ab12cd34ef56', 'claude-code', false);
   assert.deepEqual(skillRequest, { kind: 'skill', variantId: 'sk_ab12cd34ef56', engine: 'claude-code', enabled: false });
   assert.deepEqual(Object.keys(skillRequest).sort(), ['enabled', 'engine', 'kind', 'variantId'], 'only the four contract fields are sent');
-  assert.deepEqual(buildToggleRequest('mcp', 'mc_1234567890ab', 'dsh', true), { kind: 'mcp', variantId: 'mc_1234567890ab', engine: 'dsh', enabled: true });
+  assert.equal(buildToggleRequest('mcp', 'mc_1234567890ab', 'dsh', true).kind, 'skill', 'the removed MCP kind is normalized to skill');
   assert.equal(buildToggleRequest('skill', 'v', 'e', 1).enabled, true);
 
-  assert.notEqual(capabilityCellKey('skill', 'sk_ab12cd34ef56', 'claude-code'), capabilityCellKey('mcp', 'sk_ab12cd34ef56', 'claude-code'));
+  assert.equal(capabilityCellKey('skill', 'sk_ab12cd34ef56', 'claude-code'), 'skill|sk_ab12cd34ef56|claude-code');
   assert.equal(capabilityCellKey('skill', 'sk_ab12cd34ef56', 'claude-code'), capabilityCellKey('skill', 'sk_ab12cd34ef56', 'claude-code'));
 
   assert.equal(capabilityCellTogglable({ supported: true, controllable: true, baseline: false, enabled: false, overridden: false }), true);
@@ -550,7 +518,6 @@ test('capability helpers implement cell, engine, filter, and toggle-response rul
 
   const normalized = normalizeCapabilitiesPayload({ skills: makeCatalog().skills });
   assert.deepEqual(normalized.engines, []);
-  assert.deepEqual(normalized.mcp, []);
   assert.deepEqual(normalized.summary, {});
   assert.equal(normalized.skills.length, 2);
   assert.deepEqual(normalizeCapabilitiesPayload(null).skills, []);
@@ -568,7 +535,7 @@ test('capability helpers implement cell, engine, filter, and toggle-response rul
   const applied = applyCapabilitiesToggle(previous, {
     ok: true,
     changed: true,
-    capabilities: { engines: nextCatalog.engines, skills: nextCatalog.skills, mcp: nextCatalog.mcp, summary: { changed: 1 }, generatedAt: nextCatalog.generatedAt, policy: { 'claude-code': { skills: { sk_ab12cd34ef56: false } } } },
+    capabilities: { engines: nextCatalog.engines, skills: nextCatalog.skills, summary: { changed: 1 }, generatedAt: nextCatalog.generatedAt, policy: { 'claude-code': { skills: { sk_ab12cd34ef56: false } } } },
   });
   assert.notEqual(applied, previous);
   assert.equal(applied.generatedAt, '2026-12-19T00:00:05.000Z');
@@ -585,7 +552,6 @@ test('capability helpers implement cell, engine, filter, and toggle-response rul
   assert.deepEqual(filterCapabilityGroups(skills, 'claude code').map((group) => group.id), ['skill:code-review'], 'binding labels are searchable');
   assert.deepEqual(filterCapabilityGroups(skills, 'alpha\\skill.md').map((group) => group.id), ['skill:alpha'], 'binding paths are searchable');
   assert.deepEqual(filterCapabilityGroups(skills, 'no-such-capability'), []);
-  assert.deepEqual(filterCapabilityGroups(catalog.mcp, 'FP_1234').map((group) => group.id), ['mcp:github'], 'MCP fingerprints are searchable');
   assert.deepEqual(filterCapabilityGroups(null, 'x'), []);
 
   assert.deepEqual(capabilityVariantStats(catalog.skills[0].variants[0]), { total: 11, enabled: 9, overridden: 1 });
@@ -603,8 +569,6 @@ test('capability helpers implement cell, engine, filter, and toggle-response rul
   assert.equal(capabilityGroupsForEngine(scoped.skills, null), scoped.skills);
   assert.equal(capabilityGroupsForEngine(scoped.skills, 'kimi-code').length, 0);
   assert.equal(capabilityGroupsForEngine(null, 'dsh').length, 0);
-  assert.equal(capabilityGroupsForEngine(scoped.mcp, 'dsh').length, 2);
-  assert.equal(capabilityGroupsForEngine(scoped.mcp, 'all').length, 3);
 
   assert.deepEqual(capabilityGroupEngineStats(scoped.skills[0], 'dsh'), { supported: 2, controllable: 2, enabled: 1, overridden: 1, readonly: false });
   assert.deepEqual(capabilityGroupEngineStats(scoped.skills[2], 'dsh'), { supported: 2, controllable: 2, enabled: 2, overridden: 0, readonly: false }, 'an override on another engine is not counted for DSH');
@@ -619,8 +583,6 @@ test('capability helpers implement cell, engine, filter, and toggle-response rul
   assert.deepEqual(capabilityQuickCounts(scoped.skills, 'all'), { all: 16, conflict: 6, changed: 4 });
   assert.deepEqual(capabilityQuickCounts(scoped.skills, 'dsh'), { all: 9, conflict: 4, changed: 2 });
   assert.deepEqual(capabilityQuickCounts(scoped.skills, 'kimi-code'), { all: 0, conflict: 0, changed: 0 });
-  assert.deepEqual(capabilityQuickCounts(scoped.mcp, 'all'), { all: 3, conflict: 1, changed: 1 });
-  assert.deepEqual(capabilityQuickCounts(scoped.mcp, 'dsh'), { all: 2, conflict: 1, changed: 1 });
   assert.deepEqual(capabilityQuickCounts(null, 'dsh'), { all: 0, conflict: 0, changed: 0 });
   assert.equal(filterCapabilityGroupsByQuick(scoped.skills, 'all', 'all'), scoped.skills);
   assert.equal(filterCapabilityGroupsByQuick(scoped.skills, 'all', 'dsh').length, 9);
@@ -677,7 +639,7 @@ test('CapabilitiesPanel renders baseline, loading, error retry, empty, and catal
   retryButtons[0].props.onClick();
   assert.equal(retries, 1, 'the retry button calls retry');
 
-  const emptyCatalog = { engines: makeEngines(), skills: [], mcp: makeCatalog().mcp, summary: {} };
+  const emptyCatalog = { engines: makeEngines(), skills: [], summary: {} };
   const emptyTree = CapabilitiesPanel({ t, controller: controllerStub({ data: emptyCatalog }) });
   const emptyText = textOf(emptyTree);
   assert.ok(emptyText.includes(zh['cap.empty.skills.title']));
@@ -714,15 +676,8 @@ test('CapabilitiesPanel renders baseline, loading, error retry, empty, and catal
   refreshButton.props.onClick();
   assert.equal(refreshes, 1);
 
-  const kindButtons = findAll(tree, (element) => element.props && element.props['data-skc-kind']);
-  assert.deepEqual(kindButtons.map((button) => button.props['data-skc-kind']), ['skill', 'mcp']);
-  assert.equal(kindButtons[0].props['aria-pressed'], 'true');
-  assert.equal(kindButtons[1].props['aria-pressed'], 'false');
-  assert.ok(textOf(kindButtons[0]).includes('技能'));
-  assert.ok(textOf(kindButtons[0]).includes('2'));
-  assert.ok(textOf(kindButtons[0]).includes('MCP') === false);
-  assert.ok(textOf(kindButtons[1]).includes('MCP'));
-  assert.ok(textOf(kindButtons[1]).includes('1'));
+  // The kind tabs are gone: skills are the only capability kind.
+  assert.equal(findAll(tree, (element) => element.props && element.props['data-skc-kind']).length, 0);
 
   const search = findAll(tree, (element) => element.props && element.props['data-skc-cap-search'] === 'true')[0];
   assert.equal(search.type, 'input');
@@ -771,7 +726,6 @@ test('CapabilitiesPanel renders baseline, loading, error retry, empty, and catal
 
   const cards = findAll(tree, (element) => element.type === CapabilityVariantCard);
   assert.equal(cards.length, 2, 'every variant is rendered');
-  assert.equal(cards[0].props.kind, 'skill');
   assert.equal(cards[0].props.engine, null, 'All engines starts in read-only matrix mode');
   assert.equal(cards[0].props.engines.length, 11);
   assert.equal(cards[0].props.variant.id, 'sk_ab12cd34ef56');
@@ -804,7 +758,6 @@ test('CapabilitiesPanel scopes the list and quick filters to the chosen engine a
   const quickTexts = () => findAll(tree, (element) => element.props && element.props['data-skc-quick']).map((element) => textOf(element));
   const select = () => findAll(tree, (element) => element.props && element.props['data-skc-engine-select'] === 'true')[0];
   const modeNote = () => findAll(tree, (element) => element.props && element.props['data-skc-engine-note'] === 'true')[0];
-  const kindTab = (id) => findAll(tree, (element) => element.props && element.props['data-skc-kind'] === id)[0];
   const search = () => findAll(tree, (element) => element.props && element.props['data-skc-cap-search'] === 'true')[0];
   const listHead = () => findAll(tree, (element) => element.props && element.props.className === 'skc-listHead')[0];
   const chooseEngine = (id) => {
@@ -822,8 +775,6 @@ test('CapabilitiesPanel scopes the list and quick filters to the chosen engine a
 
   // All engines: every group is listed and every badge/count covers all 11 engines.
   assert.equal(groupIds().length, 16);
-  assert.ok(textOf(kindTab('skill')).includes('16'));
-  assert.ok(textOf(kindTab('mcp')).includes('3'));
   assert.deepEqual(quickTexts(), ['全部 (16)', '仅冲突 (6)', '已改 (4)']);
   assert.equal(select().props.value, 'all');
   assert.equal(modeNote().props['data-skc-engine-mode'], 'readonly');
@@ -836,8 +787,6 @@ test('CapabilitiesPanel scopes the list and quick filters to the chosen engine a
   assert.equal(modeNote().props['data-skc-engine-mode'], 'editable');
   assert.ok(textOf(modeNote()).includes('当前引擎：DeepSeek Harness · 可切换开关'));
   assert.deepEqual(groupIds(), ['skill:skill-01', 'skill:skill-02', 'skill:skill-03', 'skill:skill-04', 'skill:skill-05', 'skill:skill-06', 'skill:skill-07', 'skill:skill-08', 'skill:skill-09']);
-  assert.ok(textOf(kindTab('skill')).includes('9'));
-  assert.ok(textOf(kindTab('mcp')).includes('2'));
   assert.ok(textOf(listHead()).includes('显示 9 / 9'));
   assert.deepEqual(quickTexts(), ['全部 (9)', '仅冲突 (4)', '已改 (2)']);
 
@@ -888,8 +837,6 @@ test('CapabilitiesPanel scopes the list and quick filters to the chosen engine a
   assert.equal(quickButton('changed').props['aria-pressed'], 'true', 'the quick filter stays applied when the engine changes');
   assert.deepEqual(groupIds(), ['skill:skill-01', 'skill:skill-02', 'skill:skill-03', 'skill:skill-10']);
   assert.deepEqual(quickTexts(), ['全部 (16)', '仅冲突 (6)', '已改 (4)']);
-  assert.ok(textOf(kindTab('skill')).includes('16'));
-  assert.ok(textOf(kindTab('mcp')).includes('3'));
   clickQuick('all');
   assert.equal(groupIds().length, 16);
   assert.equal(quickButton('all').props['aria-pressed'], 'true');
@@ -907,24 +854,7 @@ test('CapabilitiesPanel scopes the list and quick filters to the chosen engine a
   assert.equal(groupIds().length, 16);
   assert.equal(detailId(), 'skill:skill-06', 'selection is kept when the chosen group remains visible');
 
-  // Kind counts and quick counts follow the engine for MCP too.
-  chooseEngine('dsh');
-  kindTab('mcp').props.onClick();
-  rerender();
-  assert.equal(kindTab('mcp').props['aria-pressed'], 'true');
-  assert.deepEqual(groupIds(), ['mcp:server-01', 'mcp:server-02']);
-  assert.ok(textOf(kindTab('skill')).includes('9'));
-  assert.ok(textOf(kindTab('mcp')).includes('2'));
-  assert.deepEqual(quickTexts(), ['全部 (2)', '仅冲突 (1)', '已改 (1)']);
-  chooseEngine('all');
-  assert.deepEqual(groupIds(), ['mcp:server-01', 'mcp:server-02', 'mcp:server-03']);
-  assert.deepEqual(quickTexts(), ['全部 (3)', '仅冲突 (1)', '已改 (1)']);
-  assert.ok(textOf(kindTab('skill')).includes('16'));
-  assert.ok(textOf(kindTab('mcp')).includes('3'));
-
   // A third empty state: this engine has no supported groups at all.
-  kindTab('skill').props.onClick();
-  rerender();
   chooseEngine('kimi-code');
   assert.equal(select().props.value, 'kimi-code');
   assert.equal(groupIds().length, 0);
@@ -933,7 +863,6 @@ test('CapabilitiesPanel scopes the list and quick filters to the chosen engine a
   assert.ok(textOf(engineEmpty[0]).includes('“Kimi Code”下没有可用的技能'));
   assert.ok(textOf(engineEmpty[0]).includes(zh['cap.empty.engine.body'].split('{engine}').join('Kimi Code').split('{kind}').join('技能')));
   assert.deepEqual(quickTexts(), ['全部 (0)', '仅冲突 (0)', '已改 (0)']);
-  assert.ok(textOf(kindTab('skill')).includes('0'));
   assert.equal(findAll(tree, (element) => element.props && element.props['data-skc-empty'] === 'noMatches').length, 0, 'engine emptiness is distinct from search emptiness');
   const viewAllButton = findAll(engineEmpty[0], (element) => element.type === 'button' && textOf(element) === zh['cap.empty.engine.action'])[0];
   assert.ok(viewAllButton);
@@ -1068,20 +997,6 @@ test('variant card shows descriptions and bindings, and the all-engine matrix is
   });
   assert.equal(findAll(bare, (element) => element.props && element.props['data-skc-matrix-row'] === 'true').length, 11);
   assert.ok(textOf(bare).includes('claude-code'));
-
-  const mcpGroup = catalog.mcp[0];
-  const mcpCard = CapabilityVariantCard({
-    t, kind: 'mcp', group: mcpGroup, variant: mcpGroup.variants[0], index: 0, engines: catalog.engines, engine: null, pending: {},
-    onPickEngine() {}, onToggle() {},
-  });
-  const mcpText = textOf(mcpCard);
-  assert.ok(mcpText.includes('指纹 · fp_1234abcd'));
-  assert.ok(mcpText.includes('stdio'));
-  assert.ok(mcpText.includes('原生'));
-  assert.ok(mcpText.includes(zh['cap.variant.mcpNote']));
-  assert.ok(mcpText.includes('Claude Code · 用户 MCP'));
-  assert.ok(mcpText.includes('~/.claude.json'));
-  assert.equal(findAll(mcpCard, (element) => element.props && element.props.role === 'switch').length, 0);
 });
 
 test('variant card engine switch is enabled only for supported && controllable cells', async () => {
@@ -1183,18 +1098,6 @@ test('variant card engine switch is enabled only for supported && controllable c
   assert.ok(textOf(unknownEngineCard).includes(zh['cap.reason.unknown']));
   unknownSwitch.props.onClick();
   assert.equal(toggled.length, 2);
-
-  const mcpGroup = catalog.mcp[0];
-  const mcpVariant = mcpGroup.variants[0];
-  const mcpToggled = [];
-  const mcpCard = CapabilityVariantCard({
-    t, kind: 'mcp', group: mcpGroup, variant: mcpVariant, index: 0, engines: catalog.engines,
-    engine: engineById.get('claude-code'), pending: {},
-    onPickEngine() {},
-    onToggle(...args) { mcpToggled.push(args); },
-  });
-  switchOf(mcpCard).props.onClick();
-  assert.deepEqual(mcpToggled, [['mcp', 'mc_1234567890ab', 'claude-code', false, 'github', 'Claude Code']]);
 });
 
 test('capabilities controller fetches lazily, guards pending toggles, applies responses, and keeps old state on failure', async () => {
@@ -1223,7 +1126,7 @@ test('capabilities controller fetches lazily, guards pending toggles, applies re
       if (failToggle) return jsonResponse({ ok: false, error: failToggle }, failToggle.code === 'not_found' ? 404 : 400);
       if (malformedToggle) return jsonResponse({ ok: true, changed: true, policy: {} });
       const next = clone(catalog);
-      const groups = body.kind === 'mcp' ? next.mcp : next.skills;
+      const groups = next.skills;
       for (const group of groups) {
         for (const variant of group.variants || []) {
           if (variant.id !== body.variantId) continue;
@@ -1253,7 +1156,6 @@ test('capabilities controller fetches lazily, guards pending toggles, applies re
     assert.equal(controller.loading, false);
     assert.equal(controller.error, null);
     assert.equal(controller.data.skills.length, 2);
-    assert.equal(controller.data.mcp.length, 1);
     assert.equal(controller.data.engines.length, 11);
     assert.equal(calls[0].url, '/skills-console/api/capabilities');
     assert.equal(calls[0].method, 'GET');
@@ -1608,7 +1510,8 @@ test('client source wires the capability view and HTTP contract without native d
   assert.match(source, /apiJson\('\/capabilities'\)/, 'GET /skills-console/api/capabilities is used');
   assert.match(source, /apiJson\('\/capabilities\/toggle', \{ method: 'POST', body: JSON\.stringify\(request\) \}\)/);
   assert.match(source, /function buildToggleRequest\(kind, variantId, engine, enabled\)/);
-  assert.match(source, /kind: kind === 'mcp' \? 'mcp' : 'skill'/);
+  assert.match(source, /kind: 'skill'/, 'the toggle request pins the skill kind');
+  assert.doesNotMatch(source, /'mcp'/, 'no MCP kind handling remains in the bundle');
   assert.match(source, /variantId: String\(variantId == null \? '' : variantId\)/);
   assert.match(source, /enabled: Boolean\(enabled\)/);
   assert.match(source, /function applyCapabilitiesToggle\(previous, payload\)/);

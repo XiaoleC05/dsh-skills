@@ -22,13 +22,12 @@ const { CapabilitiesPanel, focusCapabilityDetail } = (() => {
     const t = props.t;
     const ctrl = props.controller || {};
     const data = ctrl.data || null;
-    const [kind, setKind] = useState('skill');
     const [query, setQuery] = useState('');
     const [selectedId, setSelectedId] = useState(null);
     const [engineChoice, setEngineChoice] = useState('all');
     const [quick, setQuick] = useState('all');
     const engines = useMemo(() => capabilityEngines(data), [data]);
-    const rawGroups = data ? (kind === 'mcp' ? data.mcp : data.skills) : EMPTY_SKILLS;
+    const rawGroups = data ? data.skills : EMPTY_SKILLS;
     const groups = Array.isArray(rawGroups) ? rawGroups : EMPTY_SKILLS;
     const activeEngineId = engineChoice !== 'all' && engines.some((item) => item.id === engineChoice) ? engineChoice : 'all';
     const activeEngine = activeEngineId === 'all' ? null : (engines.find((item) => item.id === activeEngineId) || null);
@@ -36,10 +35,6 @@ const { CapabilitiesPanel, focusCapabilityDetail } = (() => {
     const searched = useMemo(() => filterCapabilityGroups(scopeGroups, query), [scopeGroups, query]);
     const filtered = useMemo(() => filterCapabilityGroupsByQuick(searched, quick, activeEngineId), [searched, quick, activeEngineId]);
     const quickCounts = useMemo(() => capabilityQuickCounts(scopeGroups, activeEngineId), [scopeGroups, activeEngineId]);
-    const kindCounts = useMemo(() => ({
-      skill: capabilityGroupsForEngine(data && data.skills, activeEngineId).length,
-      mcp: capabilityGroupsForEngine(data && data.mcp, activeEngineId).length,
-    }), [data, activeEngineId]);
     const selectedGroup = useMemo(() => {
       if (filtered.length === 0) return null;
       const found = filtered.find((item) => item && item.id === selectedId);
@@ -55,12 +50,6 @@ const { CapabilitiesPanel, focusCapabilityDetail } = (() => {
     }, [activeEngineId]);
 
     const clearActionError = () => { if (typeof ctrl.clearActionError === 'function') ctrl.clearActionError(); };
-    const pickKind = (next) => {
-      if (next === kind) return;
-      setKind(next);
-      setSelectedId(null);
-      clearActionError();
-    };
     const pickGroup = (id) => { setSelectedId(id); clearActionError(); };
     const pickEngine = (id) => { setEngineChoice(id); clearActionError(); };
     const pickQuick = (next) => { setQuick(next); clearActionError(); };
@@ -117,31 +106,10 @@ const { CapabilitiesPanel, focusCapabilityDetail } = (() => {
       }
     } else {
       const engineDisplayName = activeEngine ? activeEngine.name : activeEngineId;
-      const kindDisplayName = t('cap.kind.' + kind);
-      const kindTabs = [
-        { id: 'skill', label: t('cap.kind.skill'), count: kindCounts.skill },
-        { id: 'mcp', label: t('cap.kind.mcp'), count: kindCounts.mcp },
-      ];
+      const kindDisplayName = t('cap.kind.skill');
       const toolbar = h(
         'div',
         { className: 'skc-toolbar skc-capToolbar' },
-        h(
-          'div',
-          { className: 'skc-tabs', role: 'group', 'aria-label': t('cap.kind.label') },
-          kindTabs.map((tab) => h(
-            'button',
-            {
-              key: tab.id,
-              type: 'button',
-              className: 'skc-tab',
-              'aria-pressed': kind === tab.id ? 'true' : 'false',
-              'data-skc-kind': tab.id,
-              onClick: () => pickKind(tab.id),
-            },
-            h('span', null, tab.label),
-            h('span', { className: 'skc-tabCount' }, String(tab.count)),
-          )),
-        ),
         h(
           'div',
           { className: 'skc-capFilters' },
@@ -226,9 +194,9 @@ const { CapabilitiesPanel, focusCapabilityDetail } = (() => {
         listBody = h(
           'div',
           { className: 'skc-listEmpty', 'data-skc-empty': 'none' },
-          h('span', { className: 'skc-listEmptyIcon' }, h(Icon, { name: kind === 'mcp' ? 'sliders' : 'spark', size: 18 })),
-          h('p', { className: 'skc-listEmptyTitle' }, t(kind === 'mcp' ? 'cap.empty.mcp.title' : 'cap.empty.skills.title')),
-          h('p', { className: 'skc-listEmptyBody' }, t(kind === 'mcp' ? 'cap.empty.mcp.body' : 'cap.empty.skills.body')),
+          h('span', { className: 'skc-listEmptyIcon' }, h(Icon, { name: 'spark', size: 18 })),
+          h('p', { className: 'skc-listEmptyTitle' }, t('cap.empty.skills.title')),
+          h('p', { className: 'skc-listEmptyBody' }, t('cap.empty.skills.body')),
         );
       } else if (scopeGroups.length === 0) {
         const engineEmptyVars = { engine: engineDisplayName, kind: kindDisplayName };
@@ -262,16 +230,7 @@ const { CapabilitiesPanel, focusCapabilityDetail } = (() => {
             const engineStats = activeEngineId === 'all' ? null : capabilityGroupEngineStats(group, activeEngineId);
             const overriddenCount = engineStats ? engineStats.overridden : stats.overridden;
             const duplicates = typeof group.duplicateCount === 'number' ? group.duplicateCount : variants.length;
-            let desc = '';
-            if (kind === 'mcp') {
-              const transports = [];
-              for (const variant of variants) {
-                if (variant && variant.transport && transports.indexOf(variant.transport) === -1) transports.push(variant.transport);
-              }
-              desc = transports.join(' / ');
-            } else {
-              desc = group.description || (variants[0] && variants[0].description) || '';
-            }
+            const desc = group.description || (variants[0] && variants[0].description) || '';
             const badges = [];
             if (group.conflict === true) badges.push(h(Badge, { key: 'conflict', tone: 'danger' }, t('cap.badge.conflict')));
             if (variants.length > 1) badges.push(h(Badge, { key: 'variants' }, tr(t, 'cap.badge.variants', { count: variants.length })));
@@ -295,7 +254,7 @@ const { CapabilitiesPanel, focusCapabilityDetail } = (() => {
                   'data-skc-group': group.id || '',
                   onClick: () => pickGroup(group.id || group.name),
                 },
-                h('span', { className: 'skc-itemIcon skc-itemIcon--cap' }, h(Icon, { name: kind === 'mcp' ? 'sliders' : 'spark', size: 16 })),
+                h('span', { className: 'skc-itemIcon skc-itemIcon--cap' }, h(Icon, { name: 'spark', size: 16 })),
                 h(
                   'span',
                   { className: 'skc-itemMain' },
@@ -335,7 +294,7 @@ const { CapabilitiesPanel, focusCapabilityDetail } = (() => {
         const headerOverridden = activeEngineId === 'all' ? stats.overridden : capabilityGroupEngineStats(selectedGroup, activeEngineId).overridden;
         const duplicates = typeof selectedGroup.duplicateCount === 'number' ? selectedGroup.duplicateCount : variantList.length;
         const groupBadges = [];
-        groupBadges.push(h(Badge, { key: 'kind', tone: 'accent' }, t('cap.kind.' + kind)));
+        groupBadges.push(h(Badge, { key: 'kind', tone: 'accent' }, t('cap.kind.skill')));
         if (selectedGroup.conflict === true) groupBadges.push(h(Badge, { key: 'conflict', tone: 'danger' }, t('cap.badge.conflict')));
         if (variantList.length > 1) groupBadges.push(h(Badge, { key: 'variants' }, tr(t, 'cap.badge.variants', { count: variantList.length })));
         if (duplicates > 1) groupBadges.push(h(Badge, { key: 'duplicates', tone: 'quiet' }, tr(t, 'cap.badge.duplicates', { count: duplicates })));
@@ -370,7 +329,6 @@ const { CapabilitiesPanel, focusCapabilityDetail } = (() => {
               variantList.map((variant, index) => h(CapabilityVariantCard, {
                 key: variant.id || ('variant-' + index),
                 t,
-                kind,
                 group: selectedGroup,
                 variant,
                 index,

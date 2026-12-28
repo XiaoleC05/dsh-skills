@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Skills console",
-    "description": "Adds a Skills entry to the sidebar: create, edit, import, export, and delete local skills. The Capabilities view also lists skills and MCP across DSH and ten external engines, flags duplicates and conflicts, and toggles them per engine. Policy stays on this machine and is read by the DSH plugin and harness; MCP env maps, headers, and secrets are never returned."
+    "description": "Adds a Skills entry to the sidebar: create, edit, import, export, and delete local skills. The Capabilities view also lists skills across DSH and ten external engines, flags duplicates and conflicts, and toggles them per engine. Policy stays on this machine and is read by the DSH plugin and harness."
   },
   "messages": {
     "panel.label": "Skills",
@@ -146,12 +146,10 @@
     "view.library": "Skills",
     "view.capabilities": "Unified capabilities",
     "cap.title": "Unified capabilities",
-    "cap.subtitle": "Manage which skills and MCP servers are enabled in each engine. Changes only store toggle policy; source files, credentials, and environment variables are never modified.",
+    "cap.subtitle": "Manage which skills are enabled in each engine. Changes only store toggle policy; source files, credentials, and environment variables are never modified.",
     "cap.baseline": "Baseline: the first read keeps each engine’s currently effective set as its baseline. Only switches you change are stored; returning a switch to its baseline value clears the override.",
     "cap.refresh": "Refresh capabilities",
-    "cap.kind.label": "Capability kind",
     "cap.kind.skill": "Skills",
-    "cap.kind.mcp": "MCP",
     "cap.search.placeholder": "Search name, description, path, or binding…",
     "cap.search.label": "Search capabilities",
     "cap.engine.label": "Engine view",
@@ -182,10 +180,8 @@
     "cap.badge.readonly": "Read-only",
     "cap.variant.title": "Variant {index}",
     "cap.variant.hash": "Content hash",
-    "cap.variant.fingerprint": "Fingerprint",
     "cap.variant.description": "Description",
     "cap.variant.noDescription": "(No description)",
-    "cap.variant.mcpNote": "MCP variants have no description; transport and fingerprint identify them.",
     "cap.variant.bindings": "Bindings",
     "cap.variant.noBindings": "No engine bindings recorded.",
     "cap.variant.enginesTitle": "Engine status",
@@ -203,11 +199,9 @@
     "cap.reason.nativeDiscovery": "This engine discovers this native item by itself; this version cannot turn it on or off from the console.",
     "cap.reason.unknown": "No status is available for this engine.",
     "cap.welcome.title": "Pick a capability to inspect engine status",
-    "cap.welcome.body": "The left list groups skills or MCP servers by name. Select one to see each variant’s bindings, baseline, current state, and changes; toggle in a specific engine view or jump to an engine from the read-only matrix.",
+    "cap.welcome.body": "The left list groups skills by name. Select one to see each variant’s bindings, baseline, current state, and changes; toggle in a specific engine view or jump to an engine from the read-only matrix.",
     "cap.empty.skills.title": "No skills to manage yet",
     "cap.empty.skills.body": "No skills were found in the current catalog. Refresh to check again.",
-    "cap.empty.mcp.title": "No MCP servers to manage yet",
-    "cap.empty.mcp.body": "No MCP servers were found in the current catalog. Refresh to check again.",
     "cap.empty.engine.title": "No {kind} available for {engine}",
     "cap.empty.engine.body": "No {kind} in the current catalog is available to {engine}. Switch back to “All engines (read-only)” for the read-only matrix.",
     "cap.empty.engine.action": "View all engines",

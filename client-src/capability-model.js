@@ -19,7 +19,7 @@ const { capabilityCellKey, capabilityDomId, buildToggleRequest, capabilityCellTo
 
 
   function capabilityCellKey(kind, variantId, engine) {
-    return [kind === 'mcp' ? 'mcp' : 'skill', String(variantId == null ? '' : variantId), String(engine == null ? '' : engine)].join('|');
+    return ['skill', String(variantId == null ? '' : variantId), String(engine == null ? '' : engine)].join('|');
   }
 
   function capabilityDomId(value) {
@@ -29,7 +29,7 @@ const { capabilityCellKey, capabilityDomId, buildToggleRequest, capabilityCellTo
   // Only these four keys ever leave the client for the toggle route.
   function buildToggleRequest(kind, variantId, engine, enabled) {
     return {
-      kind: kind === 'mcp' ? 'mcp' : 'skill',
+      kind: 'skill',
       variantId: String(variantId == null ? '' : variantId),
       engine: String(engine == null ? '' : engine),
       enabled: Boolean(enabled),
@@ -87,16 +87,15 @@ const { capabilityCellKey, capabilityDomId, buildToggleRequest, capabilityCellTo
     return Object.assign({}, source, {
       engines: capabilityEngines(source),
       skills: Array.isArray(source.skills) ? source.skills : [],
-      mcp: Array.isArray(source.mcp) ? source.mcp : [],
       summary: source.summary && typeof source.summary === 'object' && !Array.isArray(source.summary) ? source.summary : {},
     });
   }
 
-  // A toggle response replaces the whole catalog. Anything without the three
-  // catalog arrays is rejected so the previous state stays on screen.
+  // A toggle response replaces the whole catalog. Anything without the catalog
+  // arrays is rejected so the previous state stays on screen.
   function applyCapabilitiesToggle(previous, payload) {
     const caps = payload && payload.capabilities;
-    if (!caps || typeof caps !== 'object' || !Array.isArray(caps.engines) || !Array.isArray(caps.skills) || !Array.isArray(caps.mcp)) return previous;
+    if (!caps || typeof caps !== 'object' || !Array.isArray(caps.engines) || !Array.isArray(caps.skills)) return previous;
     return normalizeCapabilitiesPayload(Object.assign({}, previous || {}, caps));
   }
 
@@ -113,8 +112,6 @@ const { capabilityCellKey, capabilityDomId, buildToggleRequest, capabilityCellTo
       push(variant.name);
       push(variant.description);
       push(variant.hash);
-      push(variant.fingerprint);
-      push(variant.transport);
       push(variant.origin);
       push(variant.path);
       const bindings = Array.isArray(variant.bindings) ? variant.bindings : [];

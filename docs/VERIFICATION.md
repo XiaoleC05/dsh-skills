@@ -1,5 +1,13 @@
 # 验证记录
 
+## 2026-12-29 移除 MCP 统一能力
+
+基线提交为 `26b2550`。本次移除统一能力中的 MCP 部分：MCP 配置发现与解析（JSON/JSONC/TOML/YAML 子集解析器、指纹）、`buildMcpModel` 与 catalog/summary 的 `mcp` 字段、`enforcement.js` 的 `mcp__` 守卫、`index.js` 的 DSH MCP 行接线、前端「技能/MCP」kind 切换、locale 文案与文档。技能统一能力保持不变；`GET /capabilities` 不再返回 `mcp`，toggle 的 `kind` 仅接受 `skill`；旧 `policy.json`/`catalog.json` 中的 `mcp` 字段被忽略并在下次写入时清除。
+
+- `npm test`：66 / 66 通过（移除 3 个 MCP 专项测试后）。
+- `node --check client.js` 与 `node --check index.js src/*.js`：通过。
+- `npm run build:client`：产物与 client-src/locale 同步，client.js 中无 MCP 残留。
+
 ## 2026-12-28 前端重构
 
 基线提交为 `0f28358`。本次范围为 Skills 控制台浏览器侧，保留 Host 路由、JSON 协议、错误码、事件及技能内容。

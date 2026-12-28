@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Skills 控制台",
-    "description": "在侧边栏添加 Skills 入口：新建、编辑、导入、导出和删除本地技能，也可在「统一能力」中查看 DSH 与十个外部引擎的技能和 MCP，标出重复与冲突并按引擎开关。策略保存在本机，由 DSH 插件和 harness 读取执行；不输出 MCP 的 env、headers 或密钥。"
+    "description": "在侧边栏添加 Skills 入口：新建、编辑、导入、导出和删除本地技能，也可在「统一能力」中查看 DSH 与十个外部引擎的技能，标出重复与冲突并按引擎开关。策略保存在本机，由 DSH 插件和 harness 读取执行。"
   },
   "messages": {
     "panel.label": "技能库",
@@ -146,12 +146,10 @@
     "view.library": "技能库",
     "view.capabilities": "统一能力",
     "cap.title": "统一能力",
-    "cap.subtitle": "管理技能与 MCP 在各引擎中的启用状态。改动只保存开关策略，不会修改来源文件、凭据或环境变量。",
+    "cap.subtitle": "管理技能在各引擎中的启用状态。改动只保存开关策略，不会修改来源文件、凭据或环境变量。",
     "cap.baseline": "基线说明：首次读取会保留每个引擎当前生效的集合作为基线。只有你改动的开关会被保存；把开关恢复为基线值后，改动记录会自动清除。",
     "cap.refresh": "刷新能力",
-    "cap.kind.label": "能力类型",
     "cap.kind.skill": "技能",
-    "cap.kind.mcp": "MCP",
     "cap.search.placeholder": "搜索名称、描述、路径或绑定…",
     "cap.search.label": "搜索能力",
     "cap.engine.label": "引擎视图",
@@ -182,10 +180,8 @@
     "cap.badge.readonly": "只读",
     "cap.variant.title": "变体 {index}",
     "cap.variant.hash": "内容哈希",
-    "cap.variant.fingerprint": "指纹",
     "cap.variant.description": "描述",
     "cap.variant.noDescription": "（没有描述）",
-    "cap.variant.mcpNote": "MCP 变体不含描述，用传输方式和指纹区分。",
     "cap.variant.bindings": "绑定",
     "cap.variant.noBindings": "没有引擎绑定记录。",
     "cap.variant.enginesTitle": "引擎状态",
@@ -203,11 +199,9 @@
     "cap.reason.nativeDiscovery": "该引擎会自行发现这个原生项，当前版本无法从控制台开启或关闭它。",
     "cap.reason.unknown": "没有这个引擎的状态信息。",
     "cap.welcome.title": "选择一个能力查看各引擎状态",
-    "cap.welcome.body": "左侧按名称列出技能或 MCP。选择后可以查看每个变体的绑定、基线、当前状态与改动；在具体引擎视图中切换开关，或从只读矩阵点进某个引擎。",
+    "cap.welcome.body": "左侧按名称列出技能。选择后可以查看每个变体的绑定、基线、当前状态与改动；在具体引擎视图中切换开关，或从只读矩阵点进某个引擎。",
     "cap.empty.skills.title": "还没有可管理的技能",
     "cap.empty.skills.body": "当前目录里没有发现技能。刷新后再试。",
-    "cap.empty.mcp.title": "还没有可管理的 MCP 服务",
-    "cap.empty.mcp.body": "当前目录里没有发现 MCP 服务。刷新后再试。",
     "cap.empty.engine.title": "“{engine}”下没有可用的{kind}",
     "cap.empty.engine.body": "当前目录里的{kind}都不受 {engine} 支持。切回“全部引擎（只读）”可查看只读矩阵。",
     "cap.empty.engine.action": "查看全部引擎",

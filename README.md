@@ -1,6 +1,6 @@
 # Skills 控制台（@local/dsh-skills-console）
 
-在 DSH 侧边栏添加一个 **技能库 / Skills** 入口，打开后是本地技能与跨引擎能力的控制台：管理本地 skills，统一查看 DSH 和十个外部引擎的技能与 MCP，按引擎开启或关闭并避免重复。数据只在本机读写，不访问网络，也不需要任何运行时依赖。
+在 DSH 侧边栏添加一个 **技能库 / Skills** 入口，打开后是本地技能与跨引擎能力的控制台：管理本地 skills，统一查看 DSH 和十个外部引擎的技能，按引擎开启或关闭并避免重复。数据只在本机读写，不访问网络，也不需要任何运行时依赖。
 
 适配的 DSH 版本：`^0.4.0-rc.1`（目标基线 DSH 0.4.0-rc.1，接受当前 `0.4.0-rc.1` 与正式 `0.4.0`；本仓库测试在 Node.js 22 通过）。当前版本 `0.2.3`。DSH `0.3.0-rc.5` 基线请继续使用已发布的 `0.2.2`；此前误发的 `0.4.0-alpha.2` 仅保留为历史版本，不适用于 rc.1 或正式 `0.4.0`。
 
@@ -16,8 +16,8 @@
 | 导出 | 将任何有效技能导出为 ZIP，内部为一个 `<skill-name>/` 根目录，包含 `SKILL.md` 及资源文件。 |
 | 只读来源 | 工作区、用户目录、内置包等来源只读可预览、可导出。点击 **复制到技能库** 会立即完整克隆为一个本地技能（自动使用 `<name>-copy` 或递增后缀），保留资源文件、未知 frontmatter 与正文，然后可直接编辑。 |
 | 异常可见 | 技能库中缺少 `SKILL.md`、frontmatter 无效或调用开关非法的条目仍会列出并标记“需修复”，可在源文件中修正或删除；外部来源的坏条目会被跳过。 |
-| 统一能力（跨引擎） | 同时盘点 DSH、Claude Code、Codex、Pi、Antigravity、Grok Build、OpenCode、Kimi Code、ZCode、Oh My Pi、MiniMax Code 的技能与 MCP：同名同内容合并绑定，同名异内容/异指纹标冲突；按引擎给出 `supported / controllable / baseline / enabled`，开关写入稀疏 `policy.json` 并由 harness 读取 `catalog.json`。MCP 的 env、headers、URL 参数与密钥不写入、不输出。 |
-| 按引擎生效 | 控制台顶部切换「技能库 / 统一能力」。统一能力里可按技能或 MCP、名称、11 个引擎以及「全部 / 仅冲突 / 已改」快速筛选；选「全部引擎（只读）」看只读矩阵，选具体引擎后列表只显示该引擎有可切换项的组，并只给 `supported && controllable` 单元格显示开关。首次读取保留各引擎当前有效集合为 baseline；改回 baseline 会删除对应覆盖记录。 |
+| 统一能力（跨引擎） | 同时盘点 DSH、Claude Code、Codex、Pi、Antigravity、Grok Build、OpenCode、Kimi Code、ZCode、Oh My Pi、MiniMax Code 的技能：同名同内容合并绑定，同名异内容标冲突；按引擎给出 `supported / controllable / baseline / enabled`，开关写入稀疏 `policy.json` 并由 harness 读取 `catalog.json`。 |
+| 按引擎生效 | 控制台顶部切换「技能库 / 统一能力」。统一能力里可按名称、11 个引擎以及「全部 / 仅冲突 / 已改」快速筛选；选「全部引擎（只读）」看只读矩阵，选具体引擎后列表只显示该引擎有可切换项的组，并只给 `supported && controllable` 单元格显示开关。首次读取保留各引擎当前有效集合为 baseline；改回 baseline 会删除对应覆盖记录。 |
 
 ## 使用
 
@@ -25,7 +25,7 @@
 2. 首次打开时，左侧列表加载技能库与其他来源；右侧默认选中第一个可用技能。
 3. 点击右上角 **新建技能** 或 **导入**，或从列表选择技能。
 4. 编辑本地技能后点击 **保存**。技能写入 `$DSH_HOME/skills/<name>/SKILL.md`，DSH 的文件系统技能提供者会在监视到变化后的下一次技能目录读取中发现它（通常无需重启）。
-5. 要统一管理技能和 MCP，切到页首的 **统一能力**。首次打开会扫描 DSH 与十个外部引擎，生成能力目录；选择「技能」或「MCP」，再选一个引擎，在右侧变体卡中切换。没有开关的格子是只读/不支持，不表示已生效。
+5. 要统一管理技能，切到页首的 **统一能力**。首次打开会扫描 DSH 与十个外部引擎，生成能力目录；选择一个引擎，在右侧变体卡中切换。没有开关的格子是只读/不支持，不表示已生效。
 6. 其余操作：
    - **导出 ZIP**：位于本地技能或有预览的只读技能详情右上角；无效条目不能导出。
    - **删除**：仅本地技能可删；弹出确认框并说明删除路径，确认后删除整个技能目录或扁平文件，不可撤销。
@@ -89,21 +89,21 @@ user-invocable: true
 
 可选 Host 配置项（由 `cordis.patch.yml` 的 config 传入）：`libraryDir`、`dshHome`、`agentsHome`、`bundledSkillDir`、`storageDir`、`engineRoots`、`dshProfileDir`。不配置时使用上面的环境默认值。
 
-## 统一能力后端（技能 / MCP）
+## 统一能力后端（技能）
 
-- 接口：`GET /skills-console/api/capabilities` 返回分组视图（每个变体的 `engines` 含 11 个引擎的 `{ supported, controllable, baseline, enabled, overridden, reason? }`）；`POST /skills-console/api/capabilities/toggle` 提交 `{ kind, variantId, engine, enabled }`。两者与其他接口共用 owner-only、同源与 JSON 校验。
+- 接口：`GET /skills-console/api/capabilities` 返回分组视图（每个变体的 `engines` 含 11 个引擎的 `{ supported, controllable, baseline, enabled, overridden, reason? }`）；`POST /skills-console/api/capabilities/toggle` 提交 `{ kind: "skill", variantId, engine, enabled }`。两者与其他接口共用 owner-only、同源与 JSON 校验。
 - 存储：默认 `<DSH_HOME>/storages/dsh-skills-console/`，可用 Host 配置 `storageDir` 覆盖。`policy.json` 只保存与 baseline 不同的格子（回到 baseline 即删除）；`catalog.json` 是供 harness 读取的扁平变体快照（每次读取与 toggle 后落盘）。写入通过 Promise 队列串行，临时文件 + 原子重命名。
 - 引擎根：Host 配置 `engineRoots` 可按引擎覆盖（目录字符串；`null`/`false` 停用该引擎）。默认自动发现 `CLAUDE_CONFIG_DIR`、`CODEX_HOME`、`PI_CODING_AGENT_DIR`、`KIMI_CODE_HOME`、`GROK_HOME`、`DSH_PROFILE_DIR/pi-agent`、`~/.minimax`、`~/.gemini/antigravity-cli`（或 `~/.cc-switch/settings.json` 的 `agyConfigDir`）、`~/.config/opencode`、`~/.omp/agent`、`~/.zcode`。
-- DSH 来源：技能来自当前 `SkillConsoleService.getState()`（文件型按其 `SKILL.md` 计算哈希，虚拟技能无 `path`、`virtual: true`）；DSH MCP 行优先取宿主 `configEditor`/`loader` 的 entries，取不到时回退解析 `<DSH_PROFILE_DIR>/cordis.patch.yml`，失败则为空且不影响其他引擎。
+- DSH 来源：技能来自当前 `SkillConsoleService.getState()`（文件型按其 `SKILL.md` 计算哈希，虚拟技能无 `path`、`virtual: true`）。
 - 字段、哈希、合并、基线、可切换规则与 `reason` 代码见 [docs/CAPABILITIES.md](docs/CAPABILITIES.md)；HTTP 字段与错误码见 [docs/API.md](docs/API.md)。
 
 ### 统一能力的生效范围
 
-- **DSH 原生**：插件用 `ctx.on('agent/pre-step', …, { prepend: true })` 过滤技能目录与斜杠技能注入，并用 `ctx.tools.guard` 拦截被关闭的 `skill` 调用和 `mcp__<server>__*` 工具。DSH 自身技能与经 DSH 桥接的 MCP 开关在下一步生效。
-- **外部引擎的 DSH 能力**：harness 读取 `catalog.json`，按引擎裁剪 `dsh` 回环 MCP 工具、移除未过滤技能目录，并把启用的技能以统一段落注入 instructions。适用于全部外部引擎，新会话生效。
-- **Claude Code / Codex / Pi**：harness 适配器读取同一策略，分别隔离原生技能与 MCP（Claude：`--disable-slash-commands` + `--strict-mcp-config`；Codex：`-c skills.include_instructions=false` + 逐项禁用原生 MCP；Pi：`--skill <path>` 白名单与临时扩展注册选中的 MCP）。修改后需新开引擎会话。
-- **ACP 七引擎**：其原生发现无法可靠隔离，原生技能 / 原生 MCP 显示为只读（`controllable: false`, `reason: "native-discovery"`）；它们仍可通过统一 instructions 获得启用的通用技能，并通过 DSH 桥接获得/关闭 DSH MCP。
-- **隐私**：能力目录只落盘名称、传输、单向指纹、来源路径、描述与开关状态；原生 MCP 的 env、headers、完整参数和 URL 查询串不会进入 API 响应、`policy.json` 或 `catalog.json`。适配器在内存中按需读取原生配置，生成的临时 MCP 配置以 0600 权限写入并在会话关闭时删除。
+- **DSH 原生**：插件用 `ctx.on('agent/pre-step', …, { prepend: true })` 过滤技能目录与斜杠技能注入，并用 `ctx.tools.guard` 拦截被关闭的 `skill` 调用。DSH 自身技能的开关在下一步生效。
+- **外部引擎的 DSH 能力**：harness 读取 `catalog.json`，移除未过滤技能目录，并把启用的技能以统一段落注入 instructions。适用于全部外部引擎，新会话生效。
+- **Claude Code / Codex / Pi**：harness 适配器读取同一策略，分别隔离原生技能（Claude：`--disable-slash-commands`；Codex：`-c skills.include_instructions=false`；Pi：`--skill <path>` 白名单）。修改后需新开引擎会话。
+- **ACP 七引擎**：其原生发现无法可靠隔离，原生技能显示为只读（`controllable: false`, `reason: "native-discovery"`）；它们仍可通过统一 instructions 获得启用的通用技能。
+- **隐私**：能力目录只落盘名称、内容哈希、来源路径、描述与开关状态；不读取或落盘任何引擎凭据或会话内容。外部引擎配置只读，本包不写回。
 
 ## 导入与导出规则
 
@@ -125,7 +125,7 @@ user-invocable: true
 - 客户端从不传任意文件路径给读写接口。读/导出用不透明的技能 ID，并在服务端重新校验（库内只接受单段直接子项；外部文件必须出现在最新发现结果中；注册表技能必须能通过注册表重新取到）。
 - 所有写操作在进程内串行执行；`SKILL.md` 用同目录临时文件 + 原子重命名写入。删除仅能作用于技能库直接子项，并且只删该技能自己的目录/文件。
 - 插件不读取凭据、会话内容或无关目录；只扫描展示用技能目录与当前工作区路径。所有操作结果、错误提示在界面内显示。
-- 统一能力只输出名称、传输、单向指纹（SHA-256 前 16 位）、标签、来源路径与开关状态；MCP 的 `env`、headers、URL 用户名/查询串/片段与完整参数不进入任何响应或落盘文件。外部引擎配置只读，本包不写回。
+- 统一能力只输出名称、内容哈希（SHA-256 前 16 位）、标签、来源路径与开关状态；外部引擎配置只读，本包不写回。
 
 ## 已知边界
 
@@ -135,10 +135,8 @@ user-invocable: true
 - 后端导出会跳过符号链接；因此带有符号链接资源的技能导出后不会包含链接目标。
 - 控制台依赖 DSH 的 HTTP Web 服务路由。若将插件用于非 HTTP 的静态壳环境，API 不可达，界面会给出连接失败提示。
 - 未保存草稿保存在本机浏览器的 `localStorage`（键前缀 `dsh.skillsConsole.draft.v1:`）。外部修改或导入覆盖了同一技能后，旧草稿会因基线时间不匹配而被忽略，不会套用到新内容上。切换 DSH 全局面板会卸载控制台页面；返回后重新选中对应技能或新建入口时会自动恢复未保存草稿。
-- ACP 七引擎（Antigravity、Grok Build、OpenCode、Kimi Code、ZCode、Oh My Pi、MiniMax Code）的原生技能/原生 MCP 由各引擎自己发现，适配器无法可靠隔离，因此对应格子为 `supported: true, controllable: false, reason: "native-discovery"`；控制台只展示并记录策略。真正的过滤/注入由 harness 与引擎适配器读取 `catalog.json` 执行。
-- 外部引擎的已打开会话在打开时快照技能与原生 MCP 配置；关闭某项或启用跨引擎技能后需要新会话才生效。DSH 技能过滤、DSH MCP 桥接过滤在下一步/下次桥接请求生效。
-- Pi 的 `builtin:mcp` 会自动发现 DSH Pi agent 目录中的 `mcp.json`；当前该目录没有此文件。若以后放入，文件内的未勾选 MCP 不受本策略阻止，应只写入需要启用的条目。
-- 外部引擎的 TOML/YAML/JSONC 解析覆盖常见的 `mcp_servers` / `mcpServers` / `mcp` 结构；非标准配置或加密/二进制配置会被跳过（该引擎为空），不影响其他引擎。DSH MCP 行在宿主 entries 与 profile patch 都不可用时为空。
+- ACP 七引擎（Antigravity、Grok Build、OpenCode、Kimi Code、ZCode、Oh My Pi、MiniMax Code）的原生技能由各引擎自己发现，适配器无法可靠隔离，因此对应格子为 `supported: true, controllable: false, reason: "native-discovery"`；控制台只展示并记录策略。真正的过滤/注入由 harness 与引擎适配器读取 `catalog.json` 执行。
+- 外部引擎的已打开会话在打开时快照技能目录；关闭某项或启用跨引擎技能后需要新会话才生效。DSH 技能过滤在下一步生效。
 
 ## 仓库附带技能：awesome-design-md
 
@@ -211,11 +209,11 @@ node -e "JSON.parse(require('fs').readFileSync('package.json','utf8'))"
 │  ├─ frontmatter.js      # SKILL.md frontmatter 解析、校验、序列化
 │  ├─ zip.js              # 零依赖 ZIP 读写与安全校验
 │  ├─ service.js          # 技能库发现、CRUD、导入导出、冲突与原子写
-│  ├─ capability-sources.js # 跨引擎技能 / MCP 发现、TOML/YAML/JSONC 子集解析、哈希与指纹
+│  ├─ capability-sources.js # 跨引擎技能发现、哈希与引擎根解析
 │  ├─ capabilities.js     # 统一能力解析、稀疏 policy、catalog.json 与 toggle
 │  └─ http.js             # owner-only HTTP 接口
 ├─ test/backend.test.js   # node:test 后端测试（21 项）
-├─ test/capabilities.test.js # 统一能力扫描、策略、并发、容错、HTTP 与插件接线测试（12 项）
+├─ test/capabilities.test.js # 统一能力扫描、策略、并发、容错、HTTP 与插件接线测试（9 项）
 ├─ test/clone.test.js     # 克隆（含资源保留）服务与 HTTP 测试（3 项）
 ├─ test/client-registration.test.js # 客户端 slot 注册与清单检查（2 项）
 ├─ test/awesome-design-md.test.js # awesome-design-md 技能校验与导入/导出测试（2 项）

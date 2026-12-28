@@ -284,9 +284,7 @@ Response: `{ "ok": true, "id": "lib:dir:code-review-copy", "name": "code-review-
 
 The unified capability control plane across DSH and ten external engines. The full
 contract (engine ids, baseline, dedupe rules, catalog shape and cell reasons) lives
-in [CAPABILITIES.md](CAPABILITIES.md). Only metadata is stored or returned: MCP
-`env` maps, headers, raw arguments and remote URLs never appear in a response or in
-`policy.json` / `catalog.json`.
+in [CAPABILITIES.md](CAPABILITIES.md). Only skill metadata is stored or returned.
 
 ### GET /capabilities
 
@@ -321,7 +319,6 @@ Scans every engine root, reconciles the sparse policy and writes
       }
     }]
   }],
-  "mcp": [],
   "policy": { "schemaVersion": 1, "revision": 0, "updatedAt": null, "engines": {} },
   "summary": {}
 }
@@ -334,7 +331,7 @@ Scans every engine root, reconciles the sparse policy and writes
 - Skill groups add `description`; each skill variant carries its own `description`,
   `valid`, `injectable`, `virtual` and (when file-backed) `path`. `duplicateCount` is
   the total number of bindings across the group's variants.
-- `skills` and `mcp` are grouped arrays; `catalog.json` uses the same variants in a
+- `skills` is a grouped array; `catalog.json` uses the same variants in a
   flat array and is not itself returned here.
 
 ### POST /capabilities/toggle
@@ -343,9 +340,9 @@ Scans every engine root, reconciles the sparse policy and writes
 { "kind": "skill", "variantId": "sk_ab12cd34ef567890", "engine": "claude-code", "enabled": false }
 ```
 
-- `kind`: `skill` or `mcp`; `variantId`: an id returned by `GET /capabilities`;
-  `engine`: one of the 11 ids; `enabled`: boolean. Malformed fields → 400
-  `invalid_request`. Unknown variant or engine → 404 `not_found`.
+- `kind`: `skill`; `variantId`: an id returned by `GET /capabilities`;
+  `engine`: one of the 11 ids; `enabled`: boolean. Malformed fields (including any
+  other `kind`) → 400 `invalid_request`. Unknown variant or engine → 404 `not_found`.
 - Unsupported or non-controllable cells → 400 `not_controllable`.
 - Only cells that differ from their baseline are stored in `policy.json`. Toggling a
   cell back to its baseline deletes its override. `revision` is bumped once when the
@@ -361,7 +358,7 @@ Response:
   "ok": true,
   "changed": true,
   "policy": { "schemaVersion": 1, "revision": 1, "updatedAt": "2026-12-19T00:00:00.000Z", "engines": {} },
-  "capabilities": { "generatedAt": "2026-12-19T00:00:00.000Z", "storageDir": "D:\\...", "engines": [], "skills": [], "mcp": [], "policy": {}, "summary": {} }
+  "capabilities": { "generatedAt": "2026-12-19T00:00:00.000Z", "storageDir": "D:\\...", "engines": [], "skills": [], "policy": {}, "summary": {} }
 }
 ```
 
