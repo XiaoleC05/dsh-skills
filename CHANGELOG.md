@@ -1,5 +1,10 @@
 # 变更日志
 
+## 0.3.1 — 2026-12-29
+
+- 修复 v0.3.0 前端运行时回归（#27 / #28）：bundle 内 `ScopeSelect is not defined`，导致「导入」弹窗无法打开、「新建技能」编辑器崩溃。根因是 controls 模块的工厂解构遗漏了该名字；现有单测未覆盖这两条渲染路径。本次补齐解构、经 `__test` 导出并新增两条回归断言。
+- 验证：`npm test` 69/69 通过；`node --check client.js` 通过；headless-Edge fixture 探针（`.skc-e2e/probe.mjs after`）全程通过，浏览器控制台无异常。
+
 ## 0.3.0 — 2026-12-29
 
 - **移除 MCP 统一能力（#23 / #25）**：统一能力视图只保留跨引擎技能管理。删除 MCP 配置发现与 JSON/JSONC/TOML/YAML 子集解析器、传输指纹、DSH MCP 行收集与 `mcp__` 工具守卫；前端移除「技能/MCP」类型切换。破坏性变化：`GET /capabilities` 不再返回 `mcp` 数组，`POST /capabilities/toggle` 的 `kind` 仅接受 `"skill"`；旧 `policy.json` / `catalog.json` 中的 `mcp` 字段会被忽略并在下次写入时清除。
