@@ -1146,7 +1146,7 @@ window.__ModuleLoader__.load({
     })();
 
     // client-src/controls.js
-    const { Button, IconButton, Badge, Notice, ListLoading, DetailLoading, RetryNotice } = (() => {
+    const { Button, IconButton, Badge, Notice, ListLoading, DetailLoading, RetryNotice, ScopeSelect } = (() => {
       function Button(props) {
         const variant = props.variant || 'secondary';
         const size = props.size === 'sm' ? 'sm' : 'md';
@@ -4137,6 +4137,7 @@ window.__ModuleLoader__.load({
         useCapabilitiesController,
         CapabilitiesPanel,
         CapabilityVariantCard,
+        ScopeSelect,
       },
     });
 
