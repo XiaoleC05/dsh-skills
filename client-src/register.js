@@ -50,5 +50,6 @@ Object.defineProperty(plugin, '__test', {
     useCapabilitiesController,
     CapabilitiesPanel,
     CapabilityVariantCard,
+    ScopeSelect,
   },
 });

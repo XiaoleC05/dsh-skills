@@ -458,7 +458,10 @@ test('capability helpers implement cell, engine, filter, and toggle-response rul
     capabilityQuickCounts,
     filterCapabilityGroupsByQuick,
     focusCapabilityDetail,
+    ScopeSelect,
   } = helpers;
+
+  assert.equal(typeof ScopeSelect, 'function', 'ScopeSelect is exported by the bundle (issue #27 regression guard)');
 
   const skillRequest = buildToggleRequest('skill', 'sk_ab12cd34ef56', 'claude-code', false);
   assert.deepEqual(skillRequest, { kind: 'skill', variantId: 'sk_ab12cd34ef56', engine: 'claude-code', enabled: false });
@@ -1528,6 +1531,7 @@ test('client source wires the capability view and HTTP contract without native d
   assert.match(source, /hidden: view !== 'library'/, 'the library stays mounted while the capability view is active');
   assert.match(source, /shortcutEnabled: view === 'library' && !modal/, 'the hidden editor pauses its save shortcut');
   assert.match(source, /useCapabilitiesController\(t, showToast\)/);
+  assert.ok(source.includes('RetryNotice, ScopeSelect } = (() => {'), 'the controls IIFE destructures every export it returns (issue #27 regression)');
   assert.match(source, /function CapabilitiesPanel\(props\)/);
   assert.match(source, /function CapabilityVariantCard\(props\)/);
   assert.match(source, /cap\.engine\.hintAll/);
