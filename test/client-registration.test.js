@@ -81,7 +81,8 @@ test('client bundle registers locale, main panel, and sidebar entry', async () =
   const main = registrations.find((entry) => entry.options.name === 'main');
   const sidebar = registrations.find((entry) => entry.options.name === 'sidebar.panellist');
   assert.equal(registrations.some((entry) => entry.options.name === 'sidebar.footer.action'), false, 'does not register a bottom-left footer shortcut');
-  assert.deepEqual(registrations.map((entry) => entry.options.name).sort(), ['main', 'sidebar.panellist']);
+  assert.deepEqual(registrations.map((entry) => entry.options.name).sort(), ['main', 'shell.overlay', 'sidebar.panellist']);
+  assert.equal(typeof registrations.find((entry) => entry.options.name === 'shell.overlay')?.component, 'function', 'feedback has a persistent host');
   assert.ok(main, 'registers the main panel');
   assert.equal(main.options.key, 'skills-console');
   assert.equal(main.options.locale, 'skillsConsole');

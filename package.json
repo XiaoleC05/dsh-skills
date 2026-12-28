@@ -11,6 +11,7 @@
   },
   "type": "module",
   "scripts": {
+    "build:client": "node scripts/build-client.mjs",
     "test": "node --test test/*.test.js"
   },
   "icon": "./icon.svg",

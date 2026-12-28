@@ -1,0 +1,5 @@
+.skc-toast { position: fixed; box-sizing: border-box; pointer-events: none; inset-inline: 16px; bottom: max(26px, env(safe-area-inset-bottom)); margin-inline: auto; width: max-content; z-index: 1200; display: flex; align-items: center; gap: 8px; max-width: min(560px, calc(100vw - 32px)); overflow-wrap: anywhere; padding: 10px 14px; border-radius: var(--dsw-radius-md, 12px); background: var(--dsw-alias-toast-bg); color: var(--dsw-alias-toast-label); box-shadow: var(--dsw-elevation-prominent, none); font-size: 13px; line-height: 19px; animation: skcToastIn 160ms ease-out; }
+.skc-toastIcon { display: inline-flex; flex: none; }
+.skc-toast--error .skc-toastIcon { color: var(--dsw-alias-state-error-secondary, var(--dsw-alias-toast-label)); }
+@keyframes skcToastIn { from { transform: translateY(6px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .skc-toast { animation: none; } }

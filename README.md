@@ -177,10 +177,13 @@ git push
 
 ## 开发与测试
 
-无需构建步骤，所有代码是原生 ESM / 浏览器脚本。
+Host 使用原生 ESM。前端源码在 `client-src/`，界面文案在 `locale/` 的 `messages` 字段。修改这些文件后运行 `npm run build:client`，由零依赖的 Node.js 脚本生成 DSH 加载的单文件 `client.js`，并与源码一起提交。安装已发布的包无需执行构建。
 
 ```powershell
-# 全部测试（backend / capabilities / clone / client-registration / awesome-design-md）
+# 更新前端发布文件（修改前端源码或文案后）
+npm run build:client
+
+# 全部测试（包含发布文件与源码一致性检查）
 npm test
 
 # 也可以分开运行
@@ -201,7 +204,8 @@ node -e "JSON.parse(require('fs').readFileSync('package.json','utf8'))"
 
 ```text
 .
-├─ client.js              # Browser half：侧边栏入口 + 主面板控制台（React.createElement，无 JSX/打包）
+├─ client.js              # DSH Web 加载的单文件产物
+├─ client-src/            # 注册、状态控制器、视图、共用控件、图标与样式
 ├─ index.js               # Host half：注册 /skills-console/api 路由
 ├─ src/
 │  ├─ frontmatter.js      # SKILL.md frontmatter 解析、校验、序列化
@@ -215,10 +219,11 @@ node -e "JSON.parse(require('fs').readFileSync('package.json','utf8'))"
 ├─ test/clone.test.js     # 克隆（含资源保留）服务与 HTTP 测试（3 项）
 ├─ test/client-registration.test.js # 客户端 slot 注册与清单检查（2 项）
 ├─ test/awesome-design-md.test.js # awesome-design-md 技能校验与导入/导出测试（2 项）
+├─ scripts/build-client.mjs # 从前端源码、CSS 和双语文案生成 client.js
 ├─ scripts/build-awesome-design-md-skill.mjs # 上游仓库 → DSH skill 的可复现转换脚本
 ├─ skills/awesome-design-md/ # 转换出的 DSH skill（精简入口 + 19 卡快速参考 + 134 份设计分析 + 许可）
 ├─ cordis.patch.yml       # bundle 插入的 Host/Client 行
-├─ locale/{zh,en}.json    # 插件管理页显示元数据
+├─ locale/{zh,en}.json    # 插件显示元数据与界面文案
 ├─ icon.svg               # 原创图标
 └─ docs/API.md            # HTTP 接口契约
 ```

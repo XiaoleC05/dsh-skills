@@ -656,7 +656,10 @@ test('CapabilitiesPanel renders baseline, loading, error retry, empty, and catal
   const loadingText = textOf(loadingTree);
   assert.match(loadingText, /统一能力/);
   assert.match(loadingText, /基线说明/);
-  const busyLoading = findAll(loadingTree, (element) => element.props['aria-busy'] === 'true');
+  const loadingElement = findAll(loadingTree, (element) => element.type?.name === 'ListLoading')[0];
+  assert.ok(loadingElement, 'the capability panel uses the shared loading state');
+  const loadingContent = loadingElement.type(loadingElement.props);
+  const busyLoading = findAll(loadingContent, (element) => element.props['aria-busy'] === 'true');
   assert.equal(busyLoading.length, 1);
   assert.equal(busyLoading[0].props['aria-label'], zh['cap.list.loading'], 'loading state is announced with the capability loading copy');
   const loadingRefresh = findAll(loadingTree, (element) => element.props && element.props['data-skc-cap-refresh'] === 'true');
@@ -1329,7 +1332,8 @@ test('capabilities controller fetches lazily, guards pending toggles, applies re
     assert.equal(controller.refreshing, false);
     assert.equal(controller.data, beforeRefreshFailure, 'a failed refresh keeps the loaded catalog');
     assert.equal(controller.error, null);
-    assert.deepEqual(toasts[toasts.length - 1], { message: zh['error.network'], tone: 'error' });
+    assert.equal(controller.refreshError.code, 'network', 'a failed refresh exposes the error beside retained data');
+    assert.equal(toasts.at(-1).message, zh['cap.toast.refreshed'], 'a populated refresh failure keeps feedback in the panel');
   } finally {
     harness.unmount();
     globalThis.fetch = originalFetch;
@@ -1538,6 +1542,65 @@ test('SkillsConsolePage switches top-level views without unmounting a dirty edit
   }
 });
 
+test('the library retains its selected editor and list after failed refreshes', async () => {
+  const harness = createHooksHarness();
+  const { dictionaries, registrations } = await createClient(harness.react);
+  const page = registrations.find((entry) => entry.options.name === 'main').component;
+  const t = translator(dictionaries.en);
+  const skill = {
+    id: 'lib:dir:demo', name: 'demo', description: 'Demo skill', editable: true, valid: true, source: 'library',
+  };
+  const originalFetch = globalThis.fetch;
+  const requests = [];
+  let failure;
+  globalThis.fetch = async (url) => {
+    const route = url.includes('/detail?id=') ? 'detail' : 'state';
+    requests.push(route);
+    if (failure === route) return jsonResponse({ ok: false, error: { code: 'unavailable' } }, 503);
+    if (route === 'detail') return jsonResponse({ ok: true, skill });
+    return jsonResponse({ ok: true, skills: [skill] });
+  };
+  const render = async () => {
+    let tree;
+    for (let i = 0; i < 3; i += 1) {
+      tree = harness.render(() => page({ t }));
+      await flush();
+    }
+    return tree;
+  };
+  const editor = (tree) => findAll(tree, (element) => element.type?.name === 'SkillEditor')[0];
+  const refresh = (tree) => findAll(tree, (element) => element.type?.name === 'IconButton' && element.props.label === t('action.refresh'))[0].props.onClick();
+  try {
+    let tree = await render();
+    assert.equal(editor(tree).props.detail.id, skill.id);
+    failure = 'detail';
+    await refresh(tree);
+    tree = await render();
+    assert.equal(editor(tree).props.detail.id, skill.id, 'the existing editor remains mounted');
+    const [detailError] = findAll(tree, (element) => element.props.className === 'skc-retainedNotice');
+    assert.ok(detailError, 'the detail error provides an inline retry');
+    assert.equal(detailError.props.children.type.name, 'RetryNotice');
+
+    failure = 'state';
+    const detailRequests = requests.filter((route) => route === 'detail').length;
+    await refresh(tree);
+    tree = await render();
+    assert.equal(editor(tree).props.detail.id, skill.id);
+    assert.equal(findAll(tree, (element) => element.props.className === 'skc-itemBtn').length, 1);
+    assert.ok(findAll(tree, (element) => element.props.className === 'skc-listNotice').length);
+    assert.equal(requests.filter((route) => route === 'detail').length, detailRequests, 'state failure does not reload detail');
+
+    failure = null;
+    await refresh(tree);
+    tree = await render();
+    assert.equal(editor(tree).props.detail.id, skill.id);
+    assert.equal(findAll(tree, (element) => /skc-(?:listNotice|retainedNotice)/.test(element.props.className || '')).length, 0);
+  } finally {
+    harness.unmount();
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('client source wires the capability view and HTTP contract without native dialogs, title hints, or external URLs', async () => {
   const source = await readFile(resolve(root, 'client.js'), 'utf8');
   const manifest = JSON.parse(await readFile(resolve(root, 'package.json'), 'utf8'));
@@ -1580,7 +1643,9 @@ test('client source wires the capability view and HTTP contract without native d
   assert.match(source, /setCapabilitiesOpened\(true\)/);
   assert.match(source, /'aria-busy': isPending \? 'true' : undefined/);
   assert.match(source, /'aria-atomic': 'true'/, 'toasts are atomic live regions');
-  assert.match(source, /'aria-live': toast\.tone === 'error' \? 'assertive' : 'polite'/, 'toasts stay live regions');
+  const toastSource = await readFile(resolve(root, 'client-src/toast.js'), 'utf8');
+  assert.match(toastSource, /'aria-live': 'assertive'.*toast\?\.tone === 'error'/, 'errors use the assertive region');
+  assert.match(toastSource, /'aria-live': 'polite'.*toast\.tone !== 'error'/, 'other messages use the polite region');
   assert.match(source, /function focusCapabilityDetail\(root\)/);
   assert.match(source, /focusCapabilityDetail\(detailRef\.current\)/);
   assert.match(source, /'data-skc-detail-title': 'true'/);
@@ -1588,7 +1653,10 @@ test('client source wires the capability view and HTTP contract without native d
   assert.match(source, /ref: props\.listRef/, 'the capability list scroll offset is captured before hiding');
   assert.match(source, /viewScrollRef\.current\.list/);
 
-  const capabilitySlice = source.slice(source.indexOf('// ---------- Capability catalog helpers ----------'), source.indexOf('// ---------- The console page ----------'));
+  const capabilitySlice = (await Promise.all(
+    ['capability-model', 'capability-controller', 'capability-variant-card', 'capabilities-panel']
+      .map((name) => readFile(resolve(root, 'client-src', name + '.js'), 'utf8')),
+  )).join('\n');
   assert.ok(capabilitySlice.length > 1000);
   assert.doesNotMatch(capabilitySlice, /https?:\/\//, 'no external URLs in the capability view');
   assert.doesNotMatch(capabilitySlice, /\bfetch\s*\(/, 'the capability view only uses apiJson');
