@@ -1,7 +1,7 @@
 ---
 name: awesome-design-md
-description: "Design or restyle UI in the visual language of a named brand or site from 134 curated DESIGN.md analyses (Stripe, Linear, Apple, Anthropic, Vercel, Notion, Figma, and more), or turn a brand/mood brief into tokens and components. 按品牌/网站风格设计或改版 UI、提取配色/字体/组件规范或编写 DESIGN.md 时使用。"
-whenToUse: "The user names a covered brand or site, asks for its colors, typography, components, or design system, or describes a visual direction that fits the awesome-design-md collection."
+description: "按品牌或网站风格设计、改版界面，内置 134 份设计系统分析，可提取配色、字体与组件规范。"
+whenToUse: "用户点名某个已收录的品牌或网站，询问其配色、字体、组件或设计系统，或描述的视觉风格适合 awesome-design-md 集合时使用。"
 ---
 
 # Awesome Design MD

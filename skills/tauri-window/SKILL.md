@@ -1,6 +1,6 @@
 ---
 name: tauri-window
-description: Guidance for Tauri v2 window creation, configuration, lifecycle management, and custom titlebar UI.
+description: "Tauri v2 窗口创建、配置、生命周期管理与自定义标题栏界面。"
 license: Apache-2.0
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: canvas-design
-description: Create beautiful visual art in .png and .pdf documents using design philosophy. You should use this skill when the user asks to create a poster, piece of art, design, or other static piece. Create original visual designs, never copying existing artists' work to avoid copyright violations.
+description: "用设计理念制作海报、插画等静态视觉作品，输出 PNG/PDF，坚持原创不抄袭。"
 license: Complete terms in LICENSE.txt
 ---
 

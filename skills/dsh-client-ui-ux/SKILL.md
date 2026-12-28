@@ -1,6 +1,6 @@
 ---
 name: dsh-client-ui-ux
-description: "Design and review DSH user-visible UI: alignment, spacing, icons, visual foundation, geometry and interaction. Use before UI changes in client, experimental and app packages; verify affected rendered results before handoff."
+description: "设计与评审 DSH 界面：对齐、间距、图标、视觉基础、几何与交互；改动客户端界面前使用。"
 ---
 
 # DeepSeek Harness UI development

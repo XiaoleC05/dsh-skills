@@ -28,9 +28,9 @@ test('awesome-design-md: valid DSH skill with complete 134-entry catalog and lic
   const doc = parseSkillDocument(raw);
   assert.deepEqual(doc.errors, []);
   assert.equal(doc.name, 'awesome-design-md');
-  assert.match(doc.description, /134 curated DESIGN\.md analyses/);
-  assert.match(doc.description, /品牌\/网站风格/);
-  assert.match(doc.whenToUse, /awesome-design-md collection/);
+  assert.match(doc.description, /134 份设计系统分析/);
+  assert.match(doc.description, /品牌或网站风格/);
+  assert.match(doc.whenToUse, /awesome-design-md 集合/);
   assert.match(doc.body, /references\/index\.md/);
   assert.match(doc.body, /references\/quick-reference\.md/);
   assert.doesNotMatch(doc.body, /selection-guide/);

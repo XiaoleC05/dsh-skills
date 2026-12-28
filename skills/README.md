@@ -6,7 +6,7 @@ These directories are repository assets, not part of the `@local/dsh-skills-cons
 
 ## Design and frontend collection (imported 2026-12-28)
 
-The skill files and their selected upstream directories are copied as-is; line endings follow this repository's `.gitattributes`. Where a bundle had no local license file, the upstream repository's root license was added.
+The skill files and their selected upstream directories are copied as-is; line endings follow this repository's `.gitattributes`. The one local change is each `SKILL.md` frontmatter: `description` (and `whenToUse` where present) is rewritten in concise Chinese so the DSH `/skill` menu shows a readable Chinese summary; the upstream wording remains authoritative at the source repositories. Where a bundle had no local license file, the upstream repository's root license was added.
 
 ### Anthropic skills
 

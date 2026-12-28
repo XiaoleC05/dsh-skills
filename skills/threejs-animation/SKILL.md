@@ -1,6 +1,6 @@
 ---
 name: threejs-animation
-description: "Keyframe, skeletal and morph-target animation, procedural motion and clip blending, on WebGL or with WebGPU and TSL. Use when animating objects, playing glTF animations, posing bones, driving morph targets, or mixing and crossfading clips."
+description: "Three.js 关键帧、骨骼与变形动画，程序化运动与动画片段混合（WebGL / WebGPU / TSL）。"
 ---
 
 # Three.js Animation

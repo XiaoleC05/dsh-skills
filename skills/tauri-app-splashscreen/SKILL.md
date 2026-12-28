@@ -1,6 +1,6 @@
 ---
 name: tauri-app-splashscreen
-description: Guidance for Tauri v2 splashscreen setup and lifecycle control to avoid white screens.
+description: "Tauri v2 启动页（闪屏）配置与生命周期控制，避免启动白屏。"
 license: Apache-2.0
 ---
 

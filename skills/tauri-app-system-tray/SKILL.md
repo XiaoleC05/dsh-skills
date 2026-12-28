@@ -1,6 +1,6 @@
 ---
 name: tauri-app-system-tray
-description: Guidance for Tauri v2 system tray interactions and platform behavior differences.
+description: "Tauri v2 系统托盘交互与各平台行为差异。"
 license: Apache-2.0
 ---
 
