@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-skills-console",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "description": "Sidebar skills console for DeepSeek Harness and external engines: edit, dedupe, and toggle skills per engine.",
   "private": true,
   "author": "XiaoleC05",

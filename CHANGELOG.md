@@ -1,5 +1,12 @@
 # 变更日志
 
+## 0.3.0 — 2026-12-29
+
+- **移除 MCP 统一能力（#23 / #25）**：统一能力视图只保留跨引擎技能管理。删除 MCP 配置发现与 JSON/JSONC/TOML/YAML 子集解析器、传输指纹、DSH MCP 行收集与 `mcp__` 工具守卫；前端移除「技能/MCP」类型切换。破坏性变化：`GET /capabilities` 不再返回 `mcp` 数组，`POST /capabilities/toggle` 的 `kind` 仅接受 `"skill"`；旧 `policy.json` / `catalog.json` 中的 `mcp` 字段会被忽略并在下次写入时清除。
+- **新增全局 / 项目双作用域（#24 / #26）**：新建、导入、克隆时可选写入全局技能库 `$DSH_HOME/skills` 或已注册 Workspace 项目根的 `.dsh/skills`；项目技能按项目隔离管理（可直接编辑、修复、删除），写入前重新校验 `workspacePath` 注册状态，且只写入该项目目录的直接子项。同名技能在两个作用域互不冲突，项目副本按 DSH 优先级规则覆盖全局副本。
+- `GET /state` 新增 `workspaces` 列表与 `counts.project`；技能列表新增「项目技能」筛选，项目条目以 Workspace 名称为来源徽标；`POST /save` / `/import` / `/clone` 接受 `scope` 与 `workspacePath` 参数（文档见 docs/API.md）。
+- 测试：移除 3 项 MCP 专项测试并更新项目技能只读断言，新增 3 项项目作用域测试（CRUD 与越权拒绝、嵌套 Workspace 共享项目根与无效条目修复、HTTP scope 流程）；全套 69 项通过。`npm run build:client` 产物同步，`node --check client.js` 与 `node --check index.js src/*.js` 通过。
+
 ## 0.2.3 — 2026-12-28
 
 - 适配 DSH `0.4.0-rc.1`：`package.json` 的 `engines.dsh` 由 `^0.3.0-rc.5` 改为 `^0.4.0-rc.1`（#15），接受当前 `0.4.0-rc.1` 与正式 `0.4.0`，不再声明兼容 `0.3.x` 预发布；manifest 契约测试同步。需要 DSH `0.3.0-rc.5` 的用户继续使用 `0.2.2`。
