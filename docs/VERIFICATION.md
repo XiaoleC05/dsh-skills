@@ -1,5 +1,11 @@
 # 验证记录
 
+## 2026-12-29 治理基线与截图
+
+采用 XiaoleC05/project-template 治理基线：新增 `AGENTS.md`（39 行 / 3.5 KiB，含边界、验证命令、证据要求与 CI 排障 SOP）、`.github/pull_request_template.md`、`.github/workflows/repo-check.yml`（治理检查 + Node 22 下 npm test / 语法检查 / build --check）；README 按模板骨架重构并嵌入 7 张 fixture 截图（`docs/assets/preview-*.png`，由 `.skc-e2e/capture-preview.mjs` 在 headless Edge 中对当前 client.js 生成，全程无运行时异常）；`.gitignore` 合并模板条目；`docs/ruleset-main.json` 作为 main 分支规则集定义保留。
+
+- `npm test`：69 / 69 通过；`node scripts/build-client.mjs --check` 通过；README/AGENTS 无 TEMPLATE_TODO 残留。
+
 ## 2026-12-29 全局/项目双作用域
 
 基线提交为 `5d678ba`。新增技能作用域：新建/导入/克隆可选写入全局库 `$DSH_HOME/skills` 或已注册 Workspace 项目根的 `.dsh/skills`；项目技能按项目隔离管理（可直接编辑、修复、删除，写入前重新校验 WorkspacePath 注册状态，且只写入该项目目录的直接子项）；`GET /state` 新增 `workspaces` 与 `counts.project`；列表新增「项目技能」筛选。
